@@ -1,0 +1,4006 @@
+<!DOCTYPE html>
+<!--
+================================================================================
+  ΣΤΑΥΡΟΛΕΞΟ / CROSSWORD — Bilingual Offline Crossword PWA
+================================================================================
+  VERSION: 1.1.0
+  FEATURES INCLUDED IN THIS VERSION:
+    • Default Greek (ΕΛ) language with instant Bilingual Greek & English (EN) toggle
+    • Launch Splash Screen with game logo & auto-detected iOS / Android PWA install guide
+    • Automatic Greek accent & final-sigma normalization (Ά→Α, ς→Σ, etc.)
+    • 4 difficulty levels: Easy (7×7), Medium (9×9), Hard (11×11), Expert (13×13)
+    • Optional Expert No-Hint mode (disables Check & Reveal)
+    • Offline intersecting crossword generator with pre-verified fallback grids
+    • Built-in Greek & English touch keyboards (no iOS keyboard pop-up)
+    • Smart portrait UX: tap-to-toggle direction, sticky clue bar, smart advance
+    • Assist tools: Pencil notes, Check, Reveal, Clear, Pause overlay & Clues list
+    • High-contrast Light & Dark themes with localStorage progress & best times
+    • Automated GitHub Pages update check, download & reload without data loss
+    • iOS & Android Add-to-Home-Screen PWA support with safe-area insets & inline SVG icon
+
+  OPTIONAL GITHUB PAGES OFFLINE SERVICE WORKER (sw.js):
+  ------------------------------------------------------------------------------
+  index.html works 100% standalone with zero external files. For full offline
+  caching when launched from the iOS Home Screen via GitHub Pages, optionally
+  place a minimal `sw.js` alongside `index.html`:
+
+    const CACHE = 'crossword-v1';
+    self.addEventListener('install', (e) => {
+      e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])));
+    });
+    self.addEventListener('activate', (e) => {
+      e.waitUntil(
+        caches.keys().then((ks) =>
+          Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+        ).then(() => self.clients.claim())
+      );
+    });
+    self.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting();
+    });
+    self.addEventListener('fetch', (e) => {
+      if (e.request.url.includes('?t=')) return; // Bypass cache for update checks
+      e.respondWith(
+        fetch(e.request).then((res) => {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy));
+          return res;
+        }).catch(() => caches.match(e.request))
+      );
+    });
+
+  Then register it automatically (already wired in this file if ./sw.js exists).
+================================================================================
+-->
+<html lang="el">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Σταυρόλεξο • Crossword</title>
+
+  <!-- iOS Home Screen & PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Σταυρόλεξο">
+  <meta name="theme-color" content="#1B3B6F" id="themeColorMeta">
+  <meta name="description" content="Offline Bilingual Greek & English Crossword (Σταυρόλεξο) Game">
+
+  <!-- Inline SVG App Icon (Apple Touch Icon & Favicon) -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23D6B877'/%3E%3Cstop offset='100%25' stop-color='%23B08D48'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='%23F6F2E9'/%3E%3Crect x='14' y='14' width='152' height='152' rx='26' fill='url(%23g)'/%3E%3Crect x='20' y='20' width='44' height='44' rx='10' fill='%23FFFDF9'/%3E%3Crect x='68' y='20' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='116' y='20' width='44' height='44' rx='10' fill='%231B3B6F'/%3E%3Crect x='20' y='68' width='44' height='44' rx='8' fill='%231B3B6F'/%3E%3Crect x='68' y='68' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='116' y='68' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='20' y='116' width='44' height='44' rx='10' fill='%231B3B6F'/%3E%3Crect x='68' y='116' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='116' y='116' width='44' height='44' rx='10' fill='%231B3B6F'/%3E%3Ctext x='26' y='32' font-family='-apple-system,sans-serif' font-size='10' font-weight='700' fill='%231B3B6F'%3E1%3C/text%3E%3Ctext x='74' y='80' font-family='-apple-system,sans-serif' font-size='10' font-weight='700' fill='%231B3B6F'%3E2%3C/text%3E%3Ctext x='42' y='52' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3E%CE%A9%3C/text%3E%3Ctext x='90' y='52' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3EA%3C/text%3E%3Ctext x='90' y='100' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3EW%3C/text%3E%3Ctext x='138' y='100' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3E%CE%A3%3C/text%3E%3Ctext x='90' y='148' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3EE%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23D6B877'/%3E%3Cstop offset='100%25' stop-color='%23B08D48'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' fill='%23F6F2E9'/%3E%3Crect x='14' y='14' width='152' height='152' rx='26' fill='url(%23g)'/%3E%3Crect x='20' y='20' width='44' height='44' rx='10' fill='%23FFFDF9'/%3E%3Crect x='68' y='20' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='116' y='20' width='44' height='44' rx='10' fill='%231B3B6F'/%3E%3Crect x='20' y='68' width='44' height='44' rx='8' fill='%231B3B6F'/%3E%3Crect x='68' y='68' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='116' y='68' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='20' y='116' width='44' height='44' rx='10' fill='%231B3B6F'/%3E%3Crect x='68' y='116' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='116' y='116' width='44' height='44' rx='10' fill='%231B3B6F'/%3E%3Ctext x='26' y='32' font-family='-apple-system,sans-serif' font-size='10' font-weight='700' fill='%231B3B6F'%3E1%3C/text%3E%3Ctext x='74' y='80' font-family='-apple-system,sans-serif' font-size='10' font-weight='700' fill='%231B3B6F'%3E2%3C/text%3E%3Ctext x='42' y='52' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3E%CE%A9%3C/text%3E%3Ctext x='90' y='52' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3EA%3C/text%3E%3Ctext x='90' y='100' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3EW%3C/text%3E%3Ctext x='138' y='100' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3E%CE%A3%3C/text%3E%3Ctext x='90' y='148' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3EE%3C/text%3E%3C/svg%3E">
+
+  <!-- Inline Web App Manifest -->
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%CE%A3%CF%84%CE%B1%CF%85%CF%81%CF%8C%CE%BB%CE%B5%CE%BE%CE%BF%20%E2%80%A2%20Crossword%22%2C%22short_name%22%3A%22%CE%A3%CF%84%CE%B1%CF%85%CF%81%CF%8C%CE%BB%CE%B5%CE%BE%CE%BF%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%23F6F2E9%22%2C%22theme_color%22%3A%22%231B3B6F%22%7D">
+
+  <!-- Structured App Version & Feature List (Keep near top for easy updates & GitHub Pages checker) -->
+  <script>
+    const APP_VERSION = "1.1.0";
+    const VERSION_FEATURES = [
+      "Greek (ΕΛ) default language with instant bilingual Greek & English (EN) toggle and automatic accent normalization",
+      "Launch Splash Screen with app logo & auto-detected iOS / Android Home Screen installation instructions",
+      "4 difficulty levels: Easy (7×7), Medium (9×9), Hard (11×11), and Expert (13×13) with optional No-Hint mode",
+      "Offline intersecting crossword generator with curated Greek & English word banks and fallback grids",
+      "Built-in thumb-friendly Greek & English touch keyboards with smart portrait cursor flow",
+      "Assist tools (Pencil notes, Check, Reveal, Clear, Pause overlay) & full Across/Down clue drawer",
+      "High-contrast Light & Dark themes, localStorage auto-save, stats & GitHub Pages auto-update alerts"
+    ];
+  </script>
+
+  <style>
+    /* =========================================================================
+       THEME VARIABLES & RESET
+       ========================================================================= */
+    :root {
+      --bg: #F6F2E9;
+      --surface: #FFFFFF;
+      --surface-2: #EDE7DA;
+      --surface-elev: #FFFFFF;
+      --border: #D5CCB8;
+      --border-strong: #1B3B6F;
+      --text: #16243E;
+      --text-muted: #5C6B84;
+      --accent: #1B3B6F;
+      --accent-soft: #D9E6F7;
+      --accent-active: #F4C95D;
+      --accent-active-text: #16243E;
+      --gold: #C5A25D;
+      --block-bg: #1B3B6F;
+      --cell-bg: #FFFDF9;
+      --cell-word: #DCE9FA;
+      --cell-active: #F7D774;
+      --cell-wrong: #D63B3B;
+      --cell-wrong-bg: #FDE8E8;
+      --cell-correct: #1D7A4C;
+      --cell-revealed: #2563EB;
+      --key-bg: #FFFFFF;
+      --key-shadow: rgba(22, 36, 62, 0.16);
+      --key-active: #D9E6F7;
+      --key-fn-bg: #E2DAC9;
+      --clue-bar-bg: #1B3B6F;
+      --clue-bar-text: #FFFFFF;
+      --banner-bg: #1D7A4C;
+      --banner-text: #FFFFFF;
+      --overlay-bg: rgba(15, 23, 42, 0.56);
+      --radius: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0D1422;
+      --surface: #162033;
+      --surface-2: #1E2B44;
+      --surface-elev: #1B273E;
+      --border: #2D3D5C;
+      --border-strong: #60A5FA;
+      --text: #F1F5F9;
+      --text-muted: #94A3B8;
+      --accent: #3B82F6;
+      --accent-soft: #1E3A5F;
+      --accent-active: #EAB308;
+      --accent-active-text: #0F172A;
+      --gold: #D4B06A;
+      --block-bg: #070B14;
+      --cell-bg: #1A253A;
+      --cell-word: #253B5E;
+      --cell-active: #EAB308;
+      --cell-wrong: #F87171;
+      --cell-wrong-bg: #451A1A;
+      --cell-correct: #4ADE80;
+      --cell-revealed: #60A5FA;
+      --key-bg: #24324B;
+      --key-shadow: rgba(0, 0, 0, 0.45);
+      --key-active: #3B527A;
+      --key-fn-bg: #1B263B;
+      --clue-bar-bg: #1E3A5F;
+      --clue-bar-text: #F8FAFC;
+      --banner-bg: #15803D;
+      --banner-text: #FFFFFF;
+      --overlay-bg: rgba(4, 8, 16, 0.72);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Main Portrait Shell */
+    .app {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 520px;
+      height: 100%;
+      height: 100dvh;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-left: env(safe-area-inset-left, 0px);
+      padding-right: env(safe-area-inset-right, 0px);
+    }
+
+    /* =========================================================================
+       TOP HEADER
+       ========================================================================= */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 6px 10px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      min-height: 48px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .brand-logo {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      border-radius: 7px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.18);
+    }
+
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .diff-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      margin-top: 2px;
+      padding: 1px 6px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      width: fit-content;
+    }
+
+    [data-theme="dark"] .diff-pill {
+      color: #93C5FD;
+    }
+
+    .topbar-controls {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .timer-badge {
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding: 4px 7px;
+      background: var(--surface-2);
+      border-radius: 8px;
+      min-width: 48px;
+      text-align: center;
+    }
+
+    .lang-toggle {
+      display: inline-flex;
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 2px;
+      border: 1px solid var(--border);
+    }
+
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .lang-btn.active {
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* =========================================================================
+       UPDATE NOTIFICATION BANNER (GitHub Pages Auto-Updater)
+       ========================================================================= */
+    .update-banner {
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      padding: 8px 12px;
+      background: var(--banner-bg);
+      color: var(--banner-text);
+      font-size: 12px;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+      z-index: 20;
+    }
+
+    .update-banner.visible {
+      display: flex;
+    }
+
+    .update-banner-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .update-banner-title {
+      font-weight: 800;
+      font-size: 12.5px;
+    }
+
+    .update-banner-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .update-btn {
+      border: none;
+      border-radius: 7px;
+      padding: 5px 9px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .update-btn-primary {
+      background: #FFFFFF;
+      color: #14532D;
+    }
+
+    .update-btn-secondary {
+      background: rgba(255,255,255,0.2);
+      color: #FFFFFF;
+    }
+
+    .update-features-list {
+      margin: 0;
+      padding-left: 16px;
+      font-size: 11px;
+      line-height: 1.35;
+      opacity: 0.95;
+      max-height: 76px;
+      overflow-y: auto;
+    }
+
+    /* =========================================================================
+       ASSIST TOOLBAR
+       ========================================================================= */
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 5px 8px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      height: 30px;
+      padding: 0 4px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+
+    .tool-btn:active {
+      transform: scale(0.96);
+    }
+
+    .tool-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .tool-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* =========================================================================
+       CROSSWORD GRID STAGE
+       ========================================================================= */
+    .stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .grid-frame {
+      position: relative;
+      background: var(--gold);
+      padding: 3px;
+      border-radius: 10px;
+      box-shadow: 0 4px 16px rgba(22, 36, 62, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .grid {
+      display: grid;
+      gap: 1px;
+      background: var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+    }
+
+    .cell {
+      position: relative;
+      background: var(--cell-bg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.08s;
+      overflow: hidden;
+    }
+
+    .cell.block {
+      background: var(--block-bg);
+      cursor: default;
+    }
+
+    .cell.in-word {
+      background: var(--cell-word);
+    }
+
+    .cell.active {
+      background: var(--cell-active);
+      box-shadow: inset 0 0 0 2px var(--border-strong);
+    }
+
+    .cell.wrong {
+      background: var(--cell-wrong-bg);
+    }
+
+    .cell.wrong::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        to top left,
+        transparent calc(50% - 1px),
+        var(--cell-wrong) calc(50% - 0.5px),
+        var(--cell-wrong) calc(50% + 0.5px),
+        transparent calc(50% + 1px)
+      );
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .cell.revealed::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      border-style: solid;
+      border-width: 0 8px 8px 0;
+      border-color: transparent var(--cell-revealed) transparent transparent;
+      pointer-events: none;
+    }
+
+    .cell-num {
+      position: absolute;
+      top: 1px;
+      left: 2px;
+      font-size: var(--num-size, 8px);
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text-muted);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .cell.active .cell-num {
+      color: var(--accent-active-text);
+    }
+
+    .cell-letter {
+      font-size: var(--letter-size, 18px);
+      font-weight: 800;
+      line-height: 1;
+      color: var(--text);
+      margin-top: 3px;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .cell.active .cell-letter {
+      color: var(--accent-active-text);
+    }
+
+    .cell.correct .cell-letter {
+      color: var(--cell-correct);
+    }
+
+    .cell.wrong .cell-letter {
+      color: var(--cell-wrong);
+    }
+
+    .cell.revealed .cell-letter {
+      color: var(--cell-revealed);
+    }
+
+    .cell-notes {
+      position: absolute;
+      inset: 2px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      align-items: center;
+      justify-items: center;
+      pointer-events: none;
+      z-index: 2;
+      padding-top: 4px;
+    }
+
+    .cell-note {
+      font-size: var(--note-size, 8px);
+      font-weight: 700;
+      line-height: 1;
+      color: var(--text-muted);
+    }
+
+    .cell.active .cell-note {
+      color: var(--accent-active-text);
+    }
+
+    /* Pause Overlay */
+    .pause-overlay {
+      position: absolute;
+      inset: 0;
+      background: var(--surface);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 15;
+      border-radius: 10px;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .pause-overlay.visible {
+      display: flex;
+    }
+
+    .pause-title {
+      font-size: 20px;
+      font-weight: 800;
+    }
+
+    .pause-sub {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* =========================================================================
+       STICKY ACTIVE CLUE BAR
+       ========================================================================= */
+    .clue-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      background: var(--clue-bar-bg);
+      color: var(--clue-bar-text);
+      flex-shrink: 0;
+      min-height: 48px;
+    }
+
+    .clue-nav-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: none;
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .clue-nav-btn:active {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .clue-text-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      padding: 2px 2px;
+    }
+
+    .clue-badge {
+      background: var(--gold);
+      color: #16243E;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      letter-spacing: 0.02em;
+    }
+
+    .clue-text {
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* =========================================================================
+       CUSTOM ON-SCREEN KEYBOARD (NO iOS KEYBOARD POP-UP)
+       ========================================================================= */
+    .keyboard {
+      background: var(--surface-2);
+      padding: 6px 5px calc(8px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .kb-row {
+      display: flex;
+      justify-content: center;
+      gap: 4px;
+      width: 100%;
+    }
+
+    .kb-key {
+      flex: 1;
+      max-width: 44px;
+      height: 43px;
+      border: none;
+      border-radius: 7px;
+      background: var(--key-bg);
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 700;
+      box-shadow: 0 1px 0 var(--key-shadow);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      transition: transform 0.05s, background-color 0.05s;
+    }
+
+    .kb-key:active, .kb-key.pressed {
+      background: var(--key-active);
+      transform: scale(0.94);
+    }
+
+    .kb-key.kb-fn {
+      flex: 1.45;
+      max-width: 64px;
+      background: var(--key-fn-bg);
+      font-size: 17px;
+    }
+
+    /* =========================================================================
+       MODALS, SHEETS & TOAST
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--overlay-bg);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 12px;
+      padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .modal-backdrop.visible {
+      display: flex;
+    }
+
+    .modal-backdrop.centered {
+      align-items: center;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 82dvh;
+      background: var(--surface-elev);
+      color: var(--text);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.32);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .modal-title {
+      font-size: 16px;
+      font-weight: 800;
+      margin: 0;
+    }
+
+    .modal-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: none;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 14px 16px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .btn-primary {
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .diff-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 13px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+    }
+
+    .diff-option.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .diff-option-name {
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .diff-option-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .switch-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      accent-color: var(--accent);
+    }
+
+    /* Clues Sheet */
+    .clue-tabs {
+      display: flex;
+      gap: 6px;
+    }
+
+    .clue-tab {
+      flex: 1;
+      padding: 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .clue-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .clue-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .clue-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid transparent;
+      cursor: pointer;
+      text-align: left;
+      width: 100%;
+      color: var(--text);
+    }
+
+    .clue-item.current {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .clue-item.solved {
+      opacity: 0.62;
+    }
+
+    .clue-item-num {
+      font-weight: 800;
+      font-size: 13px;
+      min-width: 24px;
+      color: var(--accent);
+    }
+
+    [data-theme="dark"] .clue-item-num {
+      color: #93C5FD;
+    }
+
+    .clue-item-text {
+      font-size: 13px;
+      line-height: 1.3;
+      flex: 1;
+    }
+
+    .clue-item-len {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* Stats & Info */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .stat-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .stat-val {
+      font-size: 17px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
+    .version-box {
+      padding: 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .version-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .version-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #FFFFFF;
+    }
+
+    .feature-ul {
+      margin: 6px 0 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--text-muted);
+    }
+
+    .feature-ul li {
+      margin-bottom: 4px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(58px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: var(--text);
+      color: var(--bg);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 80;
+      max-width: 90%;
+      text-align: center;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.25);
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .victory-emoji {
+      font-size: 46px;
+      text-align: center;
+      line-height: 1;
+    }
+
+    .victory-stats {
+      text-align: center;
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* =========================================================================
+       LAUNCH SPLASH SCREEN (LOGO + AUTO-DETECTED iOS / ANDROID INSTALL GUIDE)
+       ========================================================================= */
+    .splash-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--bg);
+      color: var(--text);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .splash-screen.visible {
+      display: flex;
+      opacity: 1;
+    }
+
+    .splash-card {
+      width: 100%;
+      max-width: 390px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+    }
+
+    .splash-lang-row {
+      display: flex;
+      justify-content: flex-end;
+      width: 100%;
+    }
+
+    .splash-logo {
+      width: 108px;
+      height: 108px;
+      border-radius: 26px;
+      box-shadow: 0 10px 28px rgba(22, 36, 62, 0.2);
+    }
+
+    .splash-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .splash-sub {
+      margin: -8px 0 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .install-box {
+      width: 100%;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 15px;
+      text-align: left;
+      box-shadow: 0 4px 14px rgba(22, 36, 62, 0.08);
+    }
+
+    .install-box-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .install-box-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .os-badge {
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    [data-theme="dark"] .os-badge {
+      color: #93C5FD;
+    }
+
+    .install-steps {
+      margin: 0;
+      padding-left: 18px;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-muted);
+    }
+
+    .install-steps li {
+      margin-bottom: 6px;
+    }
+
+    .install-steps li:last-child {
+      margin-bottom: 0;
+    }
+
+    .install-steps strong {
+      color: var(--text);
+    }
+
+    .splash-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 2px;
+    }
+
+    .splash-skip-label {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .splash-skip-label input {
+      width: 17px;
+      height: 17px;
+      accent-color: var(--accent);
+    }
+
+    @media (max-height: 690px) {
+      .kb-key { height: 37px; font-size: 16px; }
+      .topbar { min-height: 44px; padding: 4px 8px; }
+      .clue-bar { min-height: 42px; padding: 4px 8px; }
+      .toolbar { padding: 4px 6px; }
+      .tool-btn { height: 28px; font-size: 10.5px; }
+      .splash-logo { width: 86px; height: 86px; border-radius: 20px; }
+      .splash-title { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Launch Splash Screen with Logo & Auto-Detected Mobile OS Install Instructions -->
+  <div class="splash-screen" id="splashScreen" role="dialog" aria-modal="true" aria-labelledby="splashTitle">
+    <div class="splash-card">
+      <div class="splash-lang-row">
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button class="lang-btn active" id="splashLangElBtn" type="button">ΕΛ</button>
+          <button class="lang-btn" id="splashLangEnBtn" type="button">EN</button>
+        </div>
+      </div>
+
+      <!-- Representative Inline SVG Game Logo -->
+      <svg class="splash-logo" viewBox="0 0 180 180" aria-hidden="true">
+        <defs>
+          <linearGradient id="splashLogoGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#D6B877"/>
+            <stop offset="100%" stop-color="#B08D48"/>
+          </linearGradient>
+        </defs>
+        <rect width="180" height="180" rx="38" fill="#F6F2E9"/>
+        <rect x="12" y="12" width="156" height="156" rx="25" fill="url(#splashLogoGold)"/>
+        <rect x="19" y="19" width="44" height="44" rx="9" fill="#FFFDF9"/>
+        <rect x="68" y="19" width="44" height="44" rx="7" fill="#FFFDF9"/>
+        <rect x="117" y="19" width="44" height="44" rx="9" fill="#1B3B6F"/>
+        <rect x="19" y="68" width="44" height="44" rx="7" fill="#1B3B6F"/>
+        <rect x="68" y="68" width="44" height="44" rx="7" fill="#FFFDF9"/>
+        <rect x="117" y="68" width="44" height="44" rx="7" fill="#FFFDF9"/>
+        <rect x="19" y="117" width="44" height="44" rx="9" fill="#1B3B6F"/>
+        <rect x="68" y="117" width="44" height="44" rx="7" fill="#FFFDF9"/>
+        <rect x="117" y="117" width="44" height="44" rx="9" fill="#1B3B6F"/>
+        <text x="25" y="31" font-family="-apple-system,sans-serif" font-size="10" font-weight="700" fill="#1B3B6F">1</text>
+        <text x="74" y="80" font-family="-apple-system,sans-serif" font-size="10" font-weight="700" fill="#1B3B6F">2</text>
+        <text x="41" y="51" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="27" font-weight="800" fill="#1B3B6F">Ω</text>
+        <text x="90" y="51" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="27" font-weight="800" fill="#1B3B6F">A</text>
+        <text x="90" y="100" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="27" font-weight="800" fill="#1B3B6F">W</text>
+        <text x="139" y="100" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="27" font-weight="800" fill="#1B3B6F">Σ</text>
+        <text x="90" y="149" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="27" font-weight="800" fill="#1B3B6F">E</text>
+      </svg>
+
+      <h1 class="splash-title" id="splashTitle">Σταυρόλεξο</h1>
+      <p class="splash-sub" id="splashSub">Ελληνικά & English • 100% Offline • v1.1.0</p>
+
+      <!-- Auto-Detected OS Installation Instructions -->
+      <div class="install-box" id="installBox">
+        <div class="install-box-header">
+          <span class="install-box-title" id="installBoxTitle">Εγκατάσταση στη συσκευή σου</span>
+          <span class="os-badge" id="installOsBadge">iOS</span>
+        </div>
+        <ol class="install-steps" id="installStepsList"></ol>
+        <button class="btn-primary" id="androidPromptBtn" type="button" style="display:none;margin-top:10px;">Εγκατάσταση Εφαρμογής</button>
+      </div>
+
+      <div class="splash-actions">
+        <button class="btn-primary" id="splashStartBtn" type="button">Συνέχεια στο Παιχνίδι</button>
+        <label class="splash-skip-label">
+          <input type="checkbox" id="splashSkipCheckbox">
+          <span id="splashSkipLabel">Να μην εμφανίζεται ξανά</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="app" id="app">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <!-- Representative Inline SVG Logo -->
+        <svg class="brand-logo" viewBox="0 0 180 180" aria-hidden="true">
+          <defs>
+            <linearGradient id="logoGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#D6B877"/>
+              <stop offset="100%" stop-color="#B08D48"/>
+            </linearGradient>
+          </defs>
+          <rect width="180" height="180" rx="36" fill="#F6F2E9"/>
+          <rect x="12" y="12" width="156" height="156" rx="24" fill="url(#logoGold)"/>
+          <rect x="19" y="19" width="44" height="44" rx="9" fill="#FFFDF9"/>
+          <rect x="68" y="19" width="44" height="44" rx="7" fill="#FFFDF9"/>
+          <rect x="117" y="19" width="44" height="44" rx="9" fill="#1B3B6F"/>
+          <rect x="19" y="68" width="44" height="44" rx="7" fill="#1B3B6F"/>
+          <rect x="68" y="68" width="44" height="44" rx="7" fill="#FFFDF9"/>
+          <rect x="117" y="68" width="44" height="44" rx="7" fill="#FFFDF9"/>
+          <rect x="19" y="117" width="44" height="44" rx="9" fill="#1B3B6F"/>
+          <rect x="68" y="117" width="44" height="44" rx="7" fill="#FFFDF9"/>
+          <rect x="117" y="117" width="44" height="44" rx="9" fill="#1B3B6F"/>
+          <text x="41" y="51" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="27" font-weight="800" fill="#1B3B6F">Ω</text>
+          <text x="90" y="51" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="27" font-weight="800" fill="#1B3B6F">A</text>
+          <text x="90" y="100" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="27" font-weight="800" fill="#1B3B6F">W</text>
+          <text x="139" y="100" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="27" font-weight="800" fill="#1B3B6F">Σ</text>
+          <text x="90" y="149" text-anchor="middle" font-family="-apple-system,sans-serif" font-size="27" font-weight="800" fill="#1B3B6F">E</text>
+        </svg>
+        <div class="brand-text">
+          <span class="brand-title" id="appTitle">Σταυρόλεξο</span>
+          <button class="diff-pill" id="diffPillBtn" type="button">Εύκολο 7×7 ▾</button>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <span class="timer-badge" id="timerDisplay" aria-label="Timer">00:00</span>
+        <div class="lang-toggle" role="group" aria-label="Language">
+          <button class="lang-btn active" id="langElBtn" type="button">ΕΛ</button>
+          <button class="lang-btn" id="langEnBtn" type="button">EN</button>
+        </div>
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="Theme">🌙</button>
+        <button class="icon-btn" id="infoBtn" type="button" aria-label="Info & Settings">ⓘ</button>
+      </div>
+    </header>
+
+    <!-- GitHub Pages Auto-Update Banner -->
+    <div class="update-banner" id="updateBanner" role="status" aria-live="polite">
+      <div class="update-banner-row">
+        <span class="update-banner-title" id="updateBannerTitle">New Update Available</span>
+        <div class="update-banner-actions">
+          <button class="update-btn update-btn-primary" id="updateReloadBtn" type="button">Update & Reload</button>
+          <button class="update-btn update-btn-secondary" id="updateLaterBtn" type="button">Later</button>
+        </div>
+      </div>
+      <ul class="update-features-list" id="updateFeaturesList"></ul>
+    </div>
+
+    <!-- Compact Assist Toolbar -->
+    <div class="toolbar" role="toolbar">
+      <button class="tool-btn" id="pencilBtn" type="button">✎ <span data-i18n="pencil">Μολύβι</span></button>
+      <button class="tool-btn" id="checkBtn" type="button">✓ <span data-i18n="check">Έλεγχος</span></button>
+      <button class="tool-btn" id="revealBtn" type="button">💡 <span data-i18n="reveal">Βοήθεια</span></button>
+      <button class="tool-btn" id="clearBtn" type="button">↺ <span data-i18n="clear">Καθαρ.</span></button>
+      <button class="tool-btn" id="pauseBtn" type="button">⏸</button>
+      <button class="tool-btn" id="cluesBtn" type="button">☰</button>
+    </div>
+
+    <!-- Crossword Grid Stage -->
+    <main class="stage" id="stage">
+      <div class="grid-frame" id="gridFrame">
+        <div class="grid" id="grid" role="grid" aria-label="Crossword Grid"></div>
+        <div class="pause-overlay" id="pauseOverlay">
+          <div class="pause-title" id="pauseTitle">Παύση</div>
+          <div class="pause-sub" id="pauseSub">Ο χρόνος σταμάτησε.</div>
+          <button class="btn-primary" id="resumeBtn" type="button" style="max-width: 180px;">Συνέχεια</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Sticky Active Clue Banner -->
+    <section class="clue-bar" aria-live="polite">
+      <button class="clue-nav-btn" id="prevClueBtn" type="button" aria-label="Previous Clue">‹</button>
+      <div class="clue-text-wrap" id="activeClueWrap" role="button" tabindex="0">
+        <span class="clue-badge" id="activeClueBadge">1 ΟΡ</span>
+        <span class="clue-text" id="activeClueText"></span>
+      </div>
+      <button class="clue-nav-btn" id="nextClueBtn" type="button" aria-label="Next Clue">›</button>
+    </section>
+
+    <!-- Custom On-Screen Keyboard -->
+    <section class="keyboard" id="keyboard" aria-label="On-screen keyboard"></section>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Clues Modal -->
+  <div class="modal-backdrop" id="cluesModal" role="dialog" aria-modal="true" aria-labelledby="cluesModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="cluesModalTitle">Ορισμοί</h2>
+        <button class="modal-close" data-close="cluesModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="clue-tabs">
+          <button class="clue-tab active" id="tabAcross" type="button">Οριζόντια</button>
+          <button class="clue-tab" id="tabDown" type="button">Κάθετα</button>
+        </div>
+        <div class="clue-list" id="clueList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Difficulty & New Puzzle Modal -->
+  <div class="modal-backdrop" id="diffModal" role="dialog" aria-modal="true" aria-labelledby="diffModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="diffModalTitle">Επίπεδο & Νέο Παζλ</h2>
+        <button class="modal-close" data-close="diffModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="diffOptionsList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        <label class="switch-row">
+          <span id="noHintLabel">Expert: Χωρίς Βοήθειες (No-Hint)</span>
+          <input type="checkbox" id="noHintCheckbox">
+        </label>
+        <button class="btn-primary" id="newPuzzleBtn" type="button">Νέο Σταυρόλεξο</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Assist Action Modal (Check / Reveal / Clear) -->
+  <div class="modal-backdrop centered" id="actionModal" role="dialog" aria-modal="true" aria-labelledby="actionModalTitle">
+    <div class="modal" style="max-width:340px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="actionModalTitle">Ενέργεια</h2>
+        <button class="modal-close" data-close="actionModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body" id="actionModalBody"></div>
+    </div>
+  </div>
+
+  <!-- Info, Stats & Settings Modal -->
+  <div class="modal-backdrop" id="infoModal" role="dialog" aria-modal="true" aria-labelledby="infoModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="infoModalTitle">Πληροφορίες & Στατιστικά</h2>
+        <button class="modal-close" data-close="infoModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="version-box">
+          <div class="version-header">
+            <strong id="whatsNewTitle">Τι νέο υπάρχει</strong>
+            <span class="version-pill" id="versionPill">v1.0.0</span>
+          </div>
+          <ul class="feature-ul" id="versionFeaturesUl"></ul>
+        </div>
+        <button class="btn-secondary" id="openInstallGuideBtn" type="button">Οδηγίες Εγκατάστασης (iOS / Android)</button>
+        <button class="btn-secondary" id="manualUpdateCheckBtn" type="button">Έλεγχος για ενημερώσεις</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Victory Modal -->
+  <div class="modal-backdrop centered" id="victoryModal" role="dialog" aria-modal="true" aria-labelledby="victoryTitle">
+    <div class="modal" style="max-width:360px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="victoryTitle">Συγχαρητήρια!</h2>
+        <button class="modal-close" data-close="victoryModal" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="victory-emoji">🏆</div>
+        <div class="victory-stats" id="victoryStats"></div>
+        <button class="btn-primary" id="victoryNewBtn" type="button">Νέο Σταυρόλεξο</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    /* =========================================================================
+       1. LOCALIZATION & CONSTANTS
+       ========================================================================= */
+    const STORAGE_KEY = "bilingual_crossword_v1";
+
+    const DIFFICULTIES = {
+      easy:   { id: "easy",   size: 7,  minWords: 6,  maxWords: 12, tiers: [1, 2] },
+      medium: { id: "medium", size: 9,  minWords: 9,  maxWords: 18, tiers: [1, 2] },
+      hard:   { id: "hard",   size: 11, minWords: 12, maxWords: 24, tiers: [1, 2, 3] },
+      expert: { id: "expert", size: 13, minWords: 15, maxWords: 30, tiers: [2, 3, 1] }
+    };
+
+    const I18N = {
+      el: {
+        appTitle: "Σταυρόλεξο",
+        diffNames: { easy: "Εύκολο", medium: "Μέτριο", hard: "Δύσκολο", expert: "Ειδικός" },
+        diffDescs: {
+          easy: "7×7 Μίνι • Καθημερινές λέξεις",
+          medium: "9×9 Κλασικό • Ισορροπημένο",
+          hard: "11×11 • Μεγαλύτερο πλέγμα",
+          expert: "13×13 • Απαιτητικοί ορισμοί"
+        },
+        across: "Οριζόντια",
+        down: "Κάθετα",
+        acrossShort: "ΟΡ",
+        downShort: "ΚΑΘ",
+        pencil: "Μολύβι",
+        check: "Έλεγχος",
+        reveal: "Βοήθεια",
+        clear: "Καθαρ.",
+        pauseTitle: "Παύση",
+        pauseSub: "Το πλέγμα κρύφτηκε και ο χρόνος σταμάτησε.",
+        resume: "Συνέχεια",
+        cluesTitle: "Ορισμοί",
+        diffTitle: "Επίπεδο & Νέο Παζλ",
+        noHintLabel: "Ειδικός: Λειτουργία χωρίς βοήθειες (No-Hint)",
+        newPuzzle: "Νέο Σταυρόλεξο",
+        infoTitle: "Πληροφορίες & Στατιστικά",
+        whatsNew: "Τι νέο υπάρχει",
+        checkUpdates: "Έλεγχος για ενημερώσεις",
+        checkingUpdates: "Έλεγχος για ενημερώσεις...",
+        upToDate: "Έχετε την πιο πρόσφατη έκδοση!",
+        offlineSkip: "Εκτός σύνδεσης ή τοπικό αρχείο — ο έλεγχος παραλείφθηκε.",
+        updateAvailable: (v) => `Νέα Ενημέρωση Διαθέσιμη (v${v})`,
+        updateReload: "Ενημέρωση & Επαναφόρτωση",
+        later: "Αργότερα",
+        checkLetter: "Έλεγχος Γράμματος",
+        checkWord: "Έλεγχος Λέξης",
+        checkPuzzle: "Έλεγχος Πλέγματος",
+        revealLetter: "Αποκάλυψη Γράμματος",
+        revealWord: "Αποκάλυψη Λέξης",
+        clearWord: "Καθαρισμός Λέξης",
+        clearPuzzle: "Καθαρισμός Όλου",
+        noHintBlocked: "Οι βοήθειες είναι απενεργοποιημένες στη λειτουργία No-Hint.",
+        almostThere: "Σχεδόν έτοιμο! Κάποια γράμματα είναι λανθασμένα.",
+        allCorrectSoFar: "Όλα τα συμπληρωμένα γράμματα είναι σωστά!",
+        victoryTitle: "Συγχαρητήρια!",
+        victoryMsg: (diff, time, best, isNewBest) =>
+          `Ολοκληρώσατε το επίπεδο <strong>${diff}</strong> σε <strong>${time}</strong>.` +
+          (isNewBest ? `<br>✨ <strong>Νέο ρεκόρ!</strong>` : (best ? `<br>Καλύτερος χρόνος: ${best}` : "")),
+        statSolved: "Ολοκληρωμένα",
+        statBest: "Καλύτερος Χρόνος",
+        statTotal: "Σύνολο (Όλα)",
+        statMode: "Τρέχον Επίπεδο",
+        lettersUnit: "γρ.",
+        newPuzzleToast: "Δημιουργήθηκε νέο σταυρόλεξο!",
+        splashSub: (v) => `Ελληνικά & English • 100% Offline • v${v}`,
+        splashStart: "Συνέχεια στο Παιχνίδι",
+        splashSkip: "Να μην εμφανίζεται ξανά",
+        openInstallGuide: "Οδηγίες Εγκατάστασης (iOS / Android)",
+        androidInstallNow: "Εγκατάσταση Εφαρμογής",
+        installTitleIos: "Εγκατάσταση σε iPhone / iPad (iOS)",
+        installBadgeIos: "iOS • Safari",
+        installStepsIos: [
+          "Άνοιξε τη σελίδα στον <strong>Safari</strong> και πάτησε το κουμπί <strong>Κοινοποίηση (⬆️)</strong> στο κάτω μέρος.",
+          "Κύλισε προς τα κάτω και επίλεξε <strong>«Προσθήκη στην οθόνη Αφετηρίας»</strong>.",
+          "Πάτησε <strong>«Προσθήκη»</strong> πάνω δεξιά για πλήρη οθόνη & παιχνίδι εκτός σύνδεσης!"
+        ],
+        installTitleAndroid: "Εγκατάσταση σε Android",
+        installBadgeAndroid: "Android • Chrome",
+        installStepsAndroid: [
+          "Πάτησε το μενού <strong>⋮</strong> (τρεις τελείες) πάνω δεξιά στον <strong>Chrome</strong>.",
+          "Επίλεξε <strong>«Προσθήκη στην αρχική οθόνη»</strong> ή <strong>«Εγκατάσταση εφαρμογής»</strong>.",
+          "Πάτησε <strong>«Εγκατάσταση»</strong> για άμεση πρόσβαση χωρίς σύνδεση!"
+        ],
+        installTitleDesktop: "Εγκατάσταση σε Κινητό (iOS / Android)",
+        installBadgeDesktop: "Web App",
+        installStepsDesktop: [
+          "<strong>iPhone / iPad (Safari):</strong> Πάτησε <strong>Κοινοποίηση (⬆️)</strong> → <strong>«Προσθήκη στην οθόνη Αφετηρίας»</strong>.",
+          "<strong>Android (Chrome):</strong> Πάτησε το μενού <strong>⋮</strong> → <strong>«Εγκατάσταση εφαρμογής»</strong>.",
+          "Μπορείς επίσης να παίξεις απευθείας εδώ από τον browser!"
+        ],
+        installTitleInstalled: "Η εφαρμογή είναι εγκατεστημένη!",
+        installBadgeInstalled: "Εγκατεστημένο",
+        installStepsInstalled: [
+          "Χρησιμοποιείς ήδη το <strong>Σταυρόλεξο</strong> σε λειτουργία εφαρμογής (πλήρης οθόνη).",
+          "Όλη η πρόοδος και τα στατιστικά σου αποθηκεύονται αυτόματα εκτός σύνδεσης."
+        ]
+      },
+      en: {
+        appTitle: "Crossword",
+        diffNames: { easy: "Easy", medium: "Medium", hard: "Hard", expert: "Expert" },
+        diffDescs: {
+          easy: "7×7 Mini • Quick & approachable",
+          medium: "9×9 Classic • Balanced challenge",
+          hard: "11×11 • Larger intersecting grid",
+          expert: "13×13 • Trickier clues & optional No-Hint"
+        },
+        across: "Across",
+        down: "Down",
+        acrossShort: "AC",
+        downShort: "DN",
+        pencil: "Pencil",
+        check: "Check",
+        reveal: "Reveal",
+        clear: "Clear",
+        pauseTitle: "Paused",
+        pauseSub: "Grid hidden while timer is paused.",
+        resume: "Resume",
+        cluesTitle: "Clues",
+        diffTitle: "Difficulty & New Puzzle",
+        noHintLabel: "Expert: No-Hint Mode (disable Check & Reveal)",
+        newPuzzle: "New Puzzle",
+        infoTitle: "Info & Statistics",
+        whatsNew: "What's New",
+        checkUpdates: "Check for Updates",
+        checkingUpdates: "Checking for updates...",
+        upToDate: "You are on the latest version!",
+        offlineSkip: "Offline or local file — update check skipped.",
+        updateAvailable: (v) => `New Update Available (v${v})`,
+        updateReload: "Update & Reload",
+        later: "Later",
+        checkLetter: "Check Letter",
+        checkWord: "Check Word",
+        checkPuzzle: "Check Puzzle",
+        revealLetter: "Reveal Letter",
+        revealWord: "Reveal Word",
+        clearWord: "Clear Word",
+        clearPuzzle: "Clear Puzzle",
+        noHintBlocked: "Check & Reveal are disabled in Expert No-Hint mode.",
+        almostThere: "Almost there! Some letters are incorrect.",
+        allCorrectSoFar: "Everything filled in looks correct!",
+        victoryTitle: "Puzzle Solved!",
+        victoryMsg: (diff, time, best, isNewBest) =>
+          `You completed <strong>${diff}</strong> in <strong>${time}</strong>.` +
+          (isNewBest ? `<br>✨ <strong>New personal best!</strong>` : (best ? `<br>Best time: ${best}` : "")),
+        statSolved: "Solved (Mode)",
+        statBest: "Best Time",
+        statTotal: "Total Solved",
+        statMode: "Active Mode",
+        lettersUnit: "ltr",
+        newPuzzleToast: "Fresh puzzle generated!",
+        splashSub: (v) => `Greek & English • 100% Offline • v${v}`,
+        splashStart: "Start Playing",
+        splashSkip: "Don't show again",
+        openInstallGuide: "Install Guide (iOS / Android)",
+        androidInstallNow: "Install App Now",
+        installTitleIos: "Install on iPhone / iPad (iOS)",
+        installBadgeIos: "iOS • Safari",
+        installStepsIos: [
+          "Open this page in <strong>Safari</strong> and tap the <strong>Share (⬆️)</strong> button at the bottom.",
+          "Scroll down and tap <strong>\"Add to Home Screen\"</strong>.",
+          "Tap <strong>\"Add\"</strong> in the top-right corner for full-screen offline play!"
+        ],
+        installTitleAndroid: "Install on Android",
+        installBadgeAndroid: "Android • Chrome",
+        installStepsAndroid: [
+          "Tap the <strong>⋮</strong> menu (three dots) in the top-right corner of <strong>Chrome</strong>.",
+          "Tap <strong>\"Add to Home screen\"</strong> or <strong>\"Install app\"</strong>.",
+          "Tap <strong>\"Install\"</strong> for instant offline access!"
+        ],
+        installTitleDesktop: "Install on Mobile (iOS / Android)",
+        installBadgeDesktop: "Web App",
+        installStepsDesktop: [
+          "<strong>iPhone / iPad (Safari):</strong> Tap <strong>Share (⬆️)</strong> → <strong>\"Add to Home Screen\"</strong>.",
+          "<strong>Android (Chrome):</strong> Tap the <strong>⋮</strong> menu → <strong>\"Install app\"</strong>.",
+          "You can also play directly right here in your browser!"
+        ],
+        installTitleInstalled: "App Installed!",
+        installBadgeInstalled: "Installed",
+        installStepsInstalled: [
+          "You are already running <strong>Crossword</strong> in full-screen Home Screen mode.",
+          "Your puzzle progress and best times are automatically saved offline."
+        ]
+      }
+    };
+
+    /* =========================================================================
+       2. CHARACTER NORMALIZATION (GREEK & ENGLISH)
+       ========================================================================= */
+    const GREEK_MAP = {
+      "Ά": "Α", "Έ": "Ε", "Ή": "Η", "Ί": "Ι", "Ϊ": "Ι", "Ό": "Ο", "Ύ": "Υ", "Ϋ": "Υ", "Ώ": "Ω",
+      "ά": "Α", "έ": "Ε", "ή": "Η", "ί": "Ι", "ϊ": "Ι", "ΐ": "Ι", "ό": "Ο", "ύ": "Υ", "ϋ": "Υ", "ΰ": "Υ", "ώ": "Ω",
+      "ς": "Σ"
+    };
+
+    function normalizeChar(ch, lang) {
+      if (!ch) return "";
+      let s = String(ch).trim();
+      if (!s) return "";
+      s = s[0];
+      if (GREEK_MAP[s]) s = GREEK_MAP[s];
+      s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+      if (s === "Σ" || s === "ς") s = "Σ";
+      if (lang === "el") {
+        return /^[Α-Ω]$/.test(s) ? s : "";
+      }
+      return /^[A-Z]$/.test(s) ? s : "";
+    }
+
+    function normalizeWord(word, lang) {
+      return Array.from(String(word)).map((c) => normalizeChar(c, lang)).join("");
+    }
+
+    /* =========================================================================
+       3. CURATED BILINGUAL WORD & CLUE BANKS (100% OFFLINE)
+          Format: [WORD, CLUE, TIER (1=easy, 2=medium, 3=hard/expert)]
+       ========================================================================= */
+    const WORD_BANK_EL = [
+      // 3-letter Greek words
+      ["ΗΛΙ", "Ρίζα του ήλιου", 3],
+      ["ΝΑΙ", "Καταφατική απάντηση", 1],
+      ["ΟΧΙ", "Αρνητική απάντηση", 1],
+      ["ΦΩΣ", "Διώχνει το σκοτάδι", 1],
+      ["ΖΩΗ", "Αντίθετο του θανάτου", 1],
+      ["ΓΗΝ", "Πλανήτη μας (αιτ.)", 3],
+      ["ΘΕΑ", "Όμορφο πανόραμα", 1],
+      ["ΩΡΑ", "Εξήντα λεπτά", 1],
+      ["ΝΕΑ", "Ειδήσεις της ημέρας", 1],
+      ["ΡΕΑ", "Τιτανίδα, μητέρα του Δία", 2],
+      ["ΗΡΑ", "Θεά του γάμου στον Όλυμπο", 1],
+      ["ΠΑΝ", "Όλο, το σύνολο", 2],
+      ["ΒΟΥ", "Ήχος αποδοκιμασίας", 3],
+      ["ΜΙΑ", "Θηλυκός αριθμός 1", 1],
+      ["ΔΥΟ", "Ζευγάρι σε αριθμό", 1],
+      ["ΕΞΙ", "Αριθμός μετά το πέντε", 1],
+      ["ΑΛΑ", "Κατά τον τρόπο (γαλλ.)", 3],
+      ["ΟΔΟ", "Δρόμο (αιτ.)", 2],
+      ["ΙΔΕ", "Κοίταξε, δες (λόγ.)", 3],
+      ["ΠΩΣ", "Ερωτηματικό τρόπου", 1],
+      ["ΠΟΥ", "Ερωτηματικό τόπου", 1],
+      ["ΜΑΣ", "Κτητική αντωνυμία (εμείς)", 1],
+      ["ΣΑΣ", "Κτητική αντωνυμία (εσείς)", 1],
+      ["ΤΗΣ", "Άρθρο γενικής θηλυκού", 1],
+      ["ΚΑΙ", "Συμπλεκτικός σύνδεσμος", 1],
+      ["ΑΝΑ", "Πρόθεση κατανομής", 2],
+      ["ΔΙΑ", "Αρχαία πρόθεση ή θεός (αιτ.)", 2],
+      ["ΕΠΙ", "Πρόθεση πολλαπλασιασμού", 2],
+      ["ΥΠΟ", "Κάτω από (πρόθεση)", 2],
+      ["ΑΠΟ", "Πρόθεση προέλευσης", 1],
+
+      // 4-letter Greek words
+      ["ΝΕΡΟ", "Πολύτιμο υγρό ζωής", 1],
+      ["ΨΩΜΙ", "Βασική τροφή από αλεύρι", 1],
+      ["ΣΠΙΤ", "Μικρό σπίτι (συντ.)", 3],
+      ["ΚΡΑΣ", "Παλιός όρος για κράμα", 3],
+      ["ΜΑΤΙ", "Όργανο της όρασης", 1],
+      ["ΧΕΡΙ", "Έχει πέντε δάχτυλα", 1],
+      ["ΠΟΔΙ", "Μας βοηθά να περπατάμε", 1],
+      ["ΦΩΤΙ", "Μικρό φως (υποκ.)", 3],
+      ["ΜΕΛΙ", "Γλυκό προϊόν των μελισσών", 1],
+      ["ΓΑΛΑ", "Λευκό θρεπτικό ρόφημα", 1],
+      ["ΤΥΡΙ", "Φέτα ή γραβιέρα", 1],
+      ["ΛΑΔΙ", "Χρυσός καρπός της ελιάς", 1],
+      ["ΑΛΑΣ", "Το αλάτι στην αρχαία", 2],
+      ["ΝΗΣΙ", "Γη που περιβάλλεται από θάλασσα", 1],
+      ["ΑΚΤΗ", "Παραλία, γιαλός", 1],
+      ["ΒΟΥΝ", "Ρίζα του βουνού", 3],
+      ["ΟΡΟΣ", "Ψηλό βουνό", 1],
+      ["ΛΙΜΝ", "Ρίζα λίμνης", 3],
+      ["ΝΕΦΗ", "Σύννεφα (αρχαιοπ.)", 2],
+      ["ΑΕΡΑ", "Πνοή ανέμου (αιτ.)", 1],
+      ["ΚΥΜΑ", "Κίνηση της θάλασσας", 1],
+      ["ΗΛΙΟ", "Το άστρο της ημέρας (αιτ.)", 1],
+      ["ΑΣΤΡ", "Ρίζα αστεριού", 3],
+      ["ΝΥΧΤ", "Ρίζα νύχτας", 3],
+      ["ΜΕΡΑ", "Από την αυγή ως το σούρουπο", 1],
+      ["ΑΥΓΗ", "Πρώτο φως του πρωινού", 1],
+      ["ΔΥΣΗ", "Όταν βασιλεύει ο ήλιος", 1],
+      ["ΒΟΡΑ", "Λεία θηράματος", 3],
+      ["ΝΟΤΟ", "Νότιος άνεμος (αιτ.)", 2],
+      ["ΩΔΙΟ", "Μουσική σκηνή", 2],
+      ["ΩΔΗΝ", "Λυρικό άσμα (αιτ.)", 3],
+      ["ΛΥΡΑ", "Αρχαίο έγχορδο όργανο", 1],
+      ["ΝΟΤΑ", "Μουσικός φθόγγος", 1],
+      ["ΧΟΡΟ", "Κίνηση με ρυθμό (αιτ.)", 1],
+      ["ΤΕΧΝ", "Ρίζα τέχνης", 3],
+      ["ΕΡΓΟ", "Δημιούργημα ή παράσταση", 1],
+      ["ΒΙΟΣ", "Ζωή, πορεία", 2],
+      ["ΝΟΜΟ", "Κανόνα πολιτείας (αιτ.)", 2],
+      ["ΔΙΚΗ", "Κρίση στο δικαστήριο", 1],
+      ["ΠΟΛΗ", "Μεγάλος οικισμός", 1],
+      ["ΧΩΡΑ", "Κράτος ή πρωτεύουσα νησιού", 1],
+      ["ΧΩΜΑ", "Γη για φύτεμα", 1],
+      ["ΠΕΤΡ", "Ρίζα πέτρας", 3],
+      ["ΞΥΛΟ", "Υλικό από δέντρα", 1],
+      ["ΦΥΛΟ", "Άνδρας ή γυναίκα", 2],
+      ["ΔΑΣΟ", "Πολλά δέντρα μαζί (συντ.)", 3],
+      ["ΑΝΘΗ", "Λουλούδια", 1],
+      ["ΡΟΔΟ", "Τριαντάφυλλο", 1],
+      ["ΚΡΙΝ", "Ρίζα κρίνου", 3],
+      ["ΕΛΙΑ", "Ιερό δέντρο της Αθηνάς", 1],
+      ["ΣΥΚΟ", "Γλυκό φρούτο του Αυγούστου", 1],
+      ["ΜΗΛΟ", "Κόκκινο ή πράσινο φρούτο", 1],
+      ["ΑΧΛΑ", "Αρχή αχλαδιού", 3],
+      ["ΚΑΦΕ", "Αγαπημένο πρωινό ρόφημα", 1],
+      ["ΤΣΑΙ", "Ζεστό αφέψημα βοτάνων", 1],
+      ["ΖΩΟΝ", "Έμβιος οργανισμός", 2],
+      ["ΓΑΤΑ", "Νιαουρίζει στο σπίτι", 1],
+      ["ΑΡΚΤ", "Ρίζα αρκούδας", 3],
+      ["ΛΥΚΟ", "Άγριο ζώο του δάσους (αιτ.)", 2],
+      ["ΑΕΤΟ", "Βασιλιάς των πουλιών (αιτ.)", 1],
+      ["ΨΑΡΙ", "Κολυμπά στη θάλασσα", 1],
+      ["ΦΙΔΙ", "Ερπετό χωρίς πόδια", 1],
+      ["ΚΟΤΑ", "Γεννά αυγά", 1],
+      ["ΑΥΓΟ", "Βάφεται κόκκινο το Πάσχα", 1],
+      ["ΦΙΛΟ", "Αγαπημένο πρόσωπο (αιτ.)", 1],
+      ["ΜΑΝΑ", "Μητέρα", 1],
+      ["ΠΑΙΔ", "Ρίζα παιδιού", 3],
+      ["ΟΝΟΜ", "Ρίζα ονόματος", 3],
+      ["ΛΟΓΟ", "Ομιλία ή αιτία (αιτ.)", 1],
+      ["ΛΕΞΗ", "Μονάδα της γλώσσας", 1],
+      ["ΗΧΟΣ", "Ό,τι ακούμε με τ' αυτιά", 1],
+      ["ΦΩΝΗ", "Ήχος ανθρώπινης ομιλίας", 1],
+      ["ΣΙΓΗ", "Απόλυτη ησυχία", 2],
+      ["ΧΑΡΑ", "Ευτυχισμένο συναίσθημα", 1],
+      ["ΛΥΠΗ", "Θλίψη, στενοχώρια", 1],
+      ["ΦΟΒΟ", "Ανησυχία κινδύνου (αιτ.)", 1],
+      ["ΕΡΩΣ", "Αρχαίος θεός της αγάπης", 2],
+      ["ΔΙΑΣ", "Πατέρας των θεών του Ολύμπου", 1],
+      ["ΑΡΗΣ", "Θεός του πολέμου και πλανήτης", 1],
+      ["ΑΔΗΣ", "Βασίλειο του Κάτω Κόσμου", 2],
+      ["ΙΡΙΣ", "Θεά του ουράνιου τόξου", 2],
+      ["ΜΟΥΣ", "Ρίζα μούσας", 3],
+      ["ΝΑΟΣ", "Ιερό κτίσμα λατρείας", 1],
+      ["ΘΡΟΝ", "Ρίζα θρόνου", 3],
+      ["ΣΠΑΘ", "Ρίζα σπαθιού", 3],
+      ["ΤΟΞΟ", "Όπλο με βέλη", 1],
+      ["ΒΕΛΟ", "Πέπλο νύφης", 2],
+      ["ΠΛΟΙ", "Ρίζα πλοίου", 3],
+      ["ΠΑΝΙ", "Κινεί το ιστιοφόρο", 1],
+      ["ΚΟΥΠ", "Ρίζα κουπιού", 3],
+      ["ΟΔΟΣ", "Δρόμος της πόλης", 1],
+      ["ΠΥΛΗ", "Μεγάλη είσοδος", 1],
+      ["ΤΟΙΧ", "Ρίζα τοίχου", 3],
+      ["ΣΤΕΓ", "Ρίζα στέγης", 3],
+      ["ΚΑΔΟ", "Δοχείο απορριμμάτων (αιτ.)", 1],
+      ["ΠΙΑΤ", "Ρίζα πιάτου", 3],
+      ["ΡΟΛΟ", "Μέρος ηθοποιού ή κύλινδρος", 1],
+      ["ΚΩΔΙ", "Συντομογραφία κωδικού", 3],
+      ["ΑΞΙΑ", "Τιμή ή ηθικό μέγεθος", 1],
+      ["ΤΙΜΗ", "Κόστος ή υπόληψη", 1],
+      ["ΧΡΕΟ", "Οφειλή (συντ.)", 3],
+      ["ΝΙΚΗ", "Επιτυχία στον αγώνα", 1],
+      ["ΗΤΤΑ", "Αποτυχία σε αγώνα", 1],
+      ["ΓΚΟΛ", "Τέρμα στο ποδόσφαιρο", 1],
+      ["ΜΠΑΛ", "Ρίζα μπάλας", 3],
+      ["ΑΛΜΑ", "Πήδημα στον στίβο", 1],
+      ["ΒΗΜΑ", "Μια κίνηση περπατήματος", 1],
+      ["ΤΕΛΟ", "Πέρας, λήξη (συντ.)", 3],
+      ["ΑΡΧΗ", "Ξεκίνημα", 1],
+      ["ΜΕΣΗ", "Κέντρο ή μέρος σώματος", 1],
+      ["ΑΚΡΗ", "Όριο, τελείωμα", 1],
+      ["ΖΩΝΗ", "Δένει τη μέση", 1],
+      ["ΡΟΥΧ", "Ρίζα ρούχου", 3],
+      ["ΜΑΛΙ", "Χώρα της Δυτικής Αφρικής", 2],
+      ["ΠΕΡΟΥ", "Χώρα των Άνδεων", 2],
+      ["ΚΙΝΑ", "Πολυπληθής χώρα της Ασίας", 1],
+      ["ΡΩΜΗ", "Η Αιώνια Πόλη", 1],
+      ["ΠΑΡΗ", "Μυθικός πρίγκιπας της Τροίας (αιτ.)", 2],
+      ["ΚΡΗΤ", "Ρίζα Κρήτης", 3],
+      ["ΧΙΟΣ", "Νησί της μαστίχας", 1],
+      ["ΚΩΣ", "Νησί του Ιπποκράτη", 2],
+      ["ΣΑΜΟ", "Νησί του Πυθαγόρα (αιτ.)", 2],
+      ["ΝΑΞΟ", "Μεγαλύτερο νησί των Κυκλάδων (αιτ.)", 2],
+      ["ΠΑΡΟ", "Κυκλαδίτικο νησί του μαρμάρου (αιτ.)", 2],
+      ["ΜΗΛΟ", "Νησί της Αφροδίτης ή φρούτο", 1],
+      ["ΙΘΑΚ", "Ρίζα Ιθάκης", 3],
+      ["ΕΒΡΟ", "Μεγάλος ποταμός της Θράκης (αιτ.)", 2],
+
+      // 5-letter Greek words
+      ["ΗΛΙΟΣ", "Το λαμπρό άστρο της ημέρας", 1],
+      ["ΑΕΡΑΣ", "Άνεμος που φυσά", 1],
+      ["ΔΕΝΤΡ", "Ρίζα δέντρου", 3],
+      ["ΔΑΣΟΣ", "Πυκνή έκταση με δέντρα", 1],
+      ["ΒΟΥΝΟ", "Υψηλό γεωγραφικό ανάγλυφο", 1],
+      ["ΛΙΜΝΗ", "Κλειστή υδάτινη επιφάνεια", 1],
+      ["ΒΡΟΧΗ", "Σταγόνες από τα σύννεφα", 1],
+      ["ΧΙΟΝΙ", "Λευκό χειμωνιάτικο φαινόμενο", 1],
+      ["ΝΥΧΤΑ", "Ώρα του φεγγαριού", 1],
+      ["ΗΜΕΡΑ", "Εικοσιτετράωρο ή φως", 1],
+      ["ΧΡΟΝΟ", "Διάρκεια ή έτος (αιτ.)", 1],
+      ["ΜΗΝΑΣ", "Δωδέκατο του έτους", 1],
+      ["ΜΟΝΟΣ", "Χωρίς παρέα", 1],
+      ["ΣΠΙΤΙ", "Κατοικία, εστία", 1],
+      ["ΠΟΡΤΑ", "Είσοδος δωματίου", 1],
+      ["ΣΤΕΓΗ", "Καλύπτει το σπίτι", 1],
+      ["ΤΟΙΧΟ", "Χώρισμα κτιρίου (αιτ.)", 1],
+      ["ΠΕΤΡΑ", "Σκληρό πέτρωμα", 1],
+      ["ΑΜΜΟΣ", "Καλύπτει την παραλία", 1],
+      ["ΚΗΠΟΣ", "Χώρος με φυτά και λουλούδια", 1],
+      ["ΚΡΗΤΗ", "Το μεγαλύτερο ελληνικό νησί", 1],
+      ["ΑΘΗΝΑ", "Πρωτεύουσα της Ελλάδας", 1],
+      ["ΠΑΤΡΑ", "Μεγάλη πόλη της Αχαΐας", 1],
+      ["ΒΟΛΟΣ", "Πόλη του Παγασητικού", 1],
+      ["ΡΟΔΟΣ", "Νησί των Ιπποτών", 1],
+      ["ΣΑΜΟΣ", "Νησί του Πυθαγόρα", 2],
+      ["ΝΑΞΟΣ", "Μεγαλύτερο νησί των Κυκλάδων", 2],
+      ["ΠΑΡΟΣ", "Νησί διάσημο για το μάρμαρό του", 2],
+      ["ΘΑΣΟΣ", "Πράσινο νησί του Β. Αιγαίου", 2],
+      ["ΣΥΡΟΣ", "Πρωτεύουσα των Κυκλάδων", 2],
+      ["ΙΘΑΚΗ", "Πατρίδα του Οδυσσέα", 1],
+      ["ΕΒΡΟΣ", "Συνοριακός ποταμός της Θράκης", 2],
+      ["ΕΡΜΗΣ", "Αγγελιοφόρος των θεών", 1],
+      ["ΑΘΗΝΗ", "Ποιητική μορφή της Αθηνάς", 3],
+      ["ΜΟΥΣΑ", "Πηγή καλλιτεχνικής έμπνευσης", 2],
+      ["ΜΥΘΟΣ", "Αρχαία παραδοσιακή ιστορία", 1],
+      ["ΕΠΟΣ", "Ηρωικό ποίημα", 2],
+      ["ΟΜΗΡΟ", "Ποιητή της Ιλιάδας (αιτ.)", 2],
+      ["ΤΕΧΝΗ", "Καλλιτεχνική δημιουργία", 1],
+      ["ΧΟΡΟΣ", "Κίνηση στον ρυθμό μουσικής", 1],
+      ["ΩΔΕΙΟ", "Σχολή μουσικής", 2],
+      ["ΧΡΩΜΑ", "Κόκκινο, μπλε ή κίτρινο", 1],
+      ["ΛΕΥΚΟ", "Χρώμα του χιονιού", 1],
+      ["ΜΑΥΡΟ", "Χρώμα του σκοταδιού", 1],
+      ["ΜΠΛΕ", "Χρώμα της θάλασσας", 1],
+      ["ΧΡΥΣΟ", "Πολύτιμο κίτρινο μέταλλο", 1],
+      ["ΚΡΑΣΙ", "Ποτό από σταφύλια", 1],
+      ["ΑΛΑΤΙ", "Νοστιμίζει το φαγητό", 1],
+      ["ΦΡΟΥΤ", "Ρίζα φρούτου", 3],
+      ["ΣΚΥΛΟ", "Πιστός φίλος του ανθρώπου (αιτ.)", 1],
+      ["ΑΛΟΓΟ", "Τετράποδο ζώο ιππασίας", 1],
+      ["ΛΥΚΟΣ", "Άγριο θηλαστικό της αγέλης", 1],
+      ["ΑΕΤΟΣ", "Επιβλητικό αρπακτικό πουλί", 1],
+      ["ΠΟΥΛΙ", "Πετάει στον ουρανό", 1],
+      ["ΑΓΑΠΗ", "Βαθύ συναίσθημα στοργής", 1],
+      ["ΟΝΕΙΡ", "Ρίζα ονείρου", 3],
+      ["Ελπιδ", "Αισιόδοξη προσδοκία", 2],
+      ["ΕΛΠΙΣ", "Ελπίδα (αρχαιοπ.)", 3],
+      ["ΝΟΜΟΣ", "Κανόνας δικαίου", 1],
+      ["ΚΡΑΤΟ", "Πολιτεία (συντ.)", 3],
+      ["ΠΛΟΙΟ", "Ταξιδεύει στις θάλασσες", 1],
+      ["ΒΑΡΚΑ", "Μικρό σκάφος με κουπιά", 1],
+      ["ΤΡΕΝΟ", "Κινείται πάνω σε ράγες", 1],
+      ["ΔΡΟΜΟ", "Οδός κυκλοφορίας (αιτ.)", 1],
+      ["ΧΑΡΤΗ", "Απεικόνιση τόπου (αιτ.)", 2],
+      ["ΒΙΒΛΙ", "Ρίζα βιβλίου", 3],
+      ["ΓΡΑΜΜ", "Ρίζα γράμματος", 3],
+      ["ΣΕΛΙΔ", "Ρίζα σελίδας", 3],
+      ["ΣΧΟΛΗ", "Εκπαιδευτικό ίδρυμα", 1],
+      ["ΓΝΩΣΗ", "Καρπός της μάθησης", 1],
+      ["ΣΟΦΙΑ", "Βαθιά γνώση και σύνεση", 1],
+      ["ΛΟΓΟΣ", "Ομιλία ή αιτία", 1],
+      ["ΨΥΧΗ", "Πνευματική υπόσταση", 1],
+      ["ΚΟΡΜΙ", "Ανθρώπινο σώμα", 1],
+      ["ΚΑΡΔΙ", "Ρίζα καρδιάς", 3],
+      ["ΑΥΤΙΑ", "Όργανα της ακοής", 1],
+      ["ΧΕΙΛΗ", "Περιβάλλουν το στόμα", 1],
+      ["ΔΟΝΤΙ", "Χρησιμεύει στη μάσηση", 1],
+      ["ΓΛΩΣΣ", "Ρίζα γλώσσας", 3],
+      ["ΦΙΛΟΣ", "Αγαπητός σύντροφος", 1],
+      ["ΞΕΝΟΣ", "Άγνωστος ή επισκέπτης", 1],
+      ["ΝΕΟΣ", "Αντίθετο του παλιού", 1],
+      ["ΚΑΛΟΣ", "Θετικός, ενάρετος", 1],
+      ["ΣΟΦΟΣ", "Άνθρωπος με βαθιά γνώση", 2],
+      ["ΑΞΙΟΣ", "Ικανός, αντάξιος", 2],
+      ["ΖΕΣΤΟ", "Με υψηλή θερμοκρασία", 1],
+      ["ΚΡΥΟ", "Χαμηλή θερμοκρασία", 1],
+      ["ΑΡΓΟΣ", "Αρχαία πόλη της Πελοποννήσου", 2],
+      ["ΣΠΑΡΤ", "Ρίζα Σπάρτης", 3],
+      ["ΤΡΟΙΑ", "Πόλη του Τρωικού Πολέμου", 2],
+      ["ΚΥΠΡΟ", "Μεγαλόνησος (αιτ.)", 2],
+      ["ΑΙΓΑΙ", "Ρίζα Αιγαίου", 3],
+      ["ΙΟΝΙΟ", "Πέλαγος της δυτικής Ελλάδας", 2],
+      ["ΦΑΡΟΣ", "Οδηγεί τα πλοία τη νύχτα", 1],
+      ["ΟΡΜΟΣ", "Μικρός κόλπος θάλασσας", 2],
+      ["ΑΚΡΟΣ", "Εξαιρετικός, ακραίος", 2],
+      ["ΚΥΚΛΟ", "Γεωμετρικό σχήμα χωρίς γωνίες (αιτ.)", 1],
+      ["ΓΩΝΙΑ", "Σημείο τομής δύο ευθειών", 1],
+      ["ΜΗΚΟΣ", "Διάσταση από άκρη σε άκρη", 2],
+      ["ΒΑΡΟΣ", "Μετριέται σε κιλά", 1],
+      ["ΡΥΘΜΟ", "Μουσικός παλμός (αιτ.)", 2],
+      ["ΗΡΩΑΣ", "Πρόσωπο με μεγάλο θάρρος", 1],
+      ["ΤΙΤΛΟ", "Επικεφαλίδα έργου (αιτ.)", 2],
+
+      // 6-letter Greek words
+      ["ΟΥΡΑΝΟ", "Θόλος πάνω από τη Γη (αιτ.)", 1],
+      ["ΑΣΤΕΡΙ", "Λάμπει στον νυχτερινό ουρανό", 1],
+      ["ΣΥΝΝΕΦ", "Ρίζα σύννεφου", 3],
+      ["ΑΝΕΜΟΣ", "Κίνηση του αέρα", 1],
+      ["ΔΕΝΤΡΟ", "Έχει κορμό και κλαδιά", 1],
+      ["ΦΥΛΛΟ", "Πράσινο μέρος του δέντρου", 1],
+      ["ΛΟΥΛΟΥ", "Αρχή λουλουδιού", 3],
+      ["ΠΟΤΑΜΙ", "Ρέει προς τη θάλασσα", 1],
+      ["ΚΟΛΠΟΣ", "Εσοχή της θάλασσας στη στεριά", 2],
+      ["ΑΓΟΡΑ", "Χώρος εμπορίου και συναλλαγών", 1],
+      ["ΠΛΑΤΕ", "Αρχή πλατείας", 3],
+      ["ΚΑΣΤΡΟ", "Οχυρωμένο μεσαιωνικό κτίσμα", 1],
+      ["ΘΕΑΤΡΟ", "Τέχνη της σκηνής", 1],
+      ["ΚΙΝΗΜΑ", "Οργανωμένη κοινωνική δράση", 2],
+      ["ΜΟΥΣΙΚ", "Ρίζα μουσικής", 3],
+      ["ΠΙΝΑΚΑ", "Έργο ζωγραφικής (αιτ.)", 2],
+      ["ΑΓΑΛΜΑ", "Γλυπτό έργο τέχνης", 1],
+      ["ΒΙΒΛΙΟ", "Έχει εξώφυλλο και σελίδες", 1],
+      ["ΓΡΑΜΜΑ", "Σύμβολο του αλφαβήτου", 1],
+      ["ΣΕΛΙΔΑ", "Φύλλο βιβλίου", 1],
+      ["ΙΣΤΟΡΙ", "Ρίζα ιστορίας", 3],
+      ["ΧΡΟΝΟΣ", "Μετριέται με το ρολόι", 1],
+      ["ΡΟΛΟΙ", "Δείχνει την ώρα", 1],
+      ["ΠΡΩΙΝΟ", "Πρώτο γεύμα της ημέρας", 1],
+      ["ΒΡΑΔΥ", "Τέλος της ημέρας", 1],
+      ["ΟΝΕΙΡΟ", "Εικόνες στον ύπνο", 1],
+      ["ΕΛΠΙΔΑ", "Αισιόδοξη προσμονή", 1],
+      ["ΕΙΡΗΝΗ", "Απουσία πολέμου", 1],
+      ["ΑΛΗΘΕΙ", "Ρίζα αλήθειας", 3],
+      ["ΓΑΛΗΝΗ", "Ήρεμη θάλασσα ή ψυχή", 2],
+      ["ΚΑΡΔΙΑ", "Όργανο που χτυπά στο στήθος", 1],
+      ["ΚΕΦΑΛΙ", "Πάνω μέρος του σώματος", 1],
+      ["ΓΛΩΣΣΑ", "Μέσο επικοινωνίας", 1],
+      ["ΟΜΗΡΟΣ", "Ποιητής της Ιλιάδας και Οδύσσειας", 2],
+      ["ΠΛΑΤΩΝ", "Αρχαίος φιλόσοφος της Ακαδημίας", 2],
+      ["ΣΩΚΡΑΤ", "Ρίζα Σωκράτη", 3],
+      ["ΣΠΑΡΤΗ", "Αρχαία πόλη της Λακωνίας", 2],
+      ["ΔΕΛΦΟΙ", "Έδρα του αρχαίου μαντείου", 2],
+      ["ΟΛΥΜΠΟ", "Ψηλότερο βουνό της Ελλάδας (αιτ.)", 1],
+      ["ΑΙΓΑΙΟ", "Πέλαγος με δεκάδες νησιά", 1],
+      ["ΚΥΠΡΟΣ", "Νησί της Αφροδίτης", 1],
+      ["ΘΡΑΚΗ", "Βορειοανατολικό διαμέρισμα", 2],
+      ["ΗΠΕΙΡΟ", "Δυτική ορεινή περιοχή (αιτ.)", 2],
+      ["ΚΡΗΤΙΚ", "Ρίζα κρητικού", 3],
+      ["ΣΚΥΛΟΣ", "Καλύτερος φίλος του ανθρώπου", 1],
+      ["ΔΕΛΦΙΝ", "Ρίζα δελφινιού", 3],
+      ["ΧΕΛΩΝΑ", "Ερπετό με σκληρό καβούκι", 1],
+      ["ΜΕΛΙΣΣ", "Ρίζα μέλισσας", 3],
+      ["ΑΡΑΧΝΗ", "Υφαίνει λεπτό ιστό", 1],
+      ["ΣΤΑΦΥΛ", "Ρίζα σταφυλιού", 3],
+      ["ΛΕΜΟΝΙ", "Ξινό κίτρινο εσπεριδοειδές", 1],
+      ["ΚΕΡΑΣΙ", "Μικρό κόκκινο καλοκαιρινό φρούτο", 1],
+      ["ΠΕΠΟΝΙ", "Αρωματικό καλοκαιρινό φρούτο", 1],
+      ["ΚΑΡΠΟΣ", "Προϊόν δέντρου ή προσπάθειας", 2],
+      ["ΣΙΤΑΡΙ", "Δημητριακό για αλεύρι", 2],
+      ["ΑΛΕΥΡΙ", "Βασικό υλικό για ψωμί", 1],
+      ["ΖΑΧΑΡΗ", "Γλυκαίνει τα γλυκά", 1],
+      ["ΠΙΠΕΡΙ", "Πικάντικο μπαχαρικό", 1],
+      ["ΡΙΓΑΝΗ", "Αρωματικό ελληνικό βότανο", 1],
+      ["ΚΑΡΑΒΙ", "Μεγάλο θαλάσσιο σκάφος", 1],
+      ["ΛΙΜΑΝΙ", "Καταφύγιο πλοίων", 1],
+      ["ΓΕΦΥΡΑ", "Ενώνει δύο όχθες", 1],
+      ["ΚΛΕΙΔΙ", "Ανοίγει την κλειδαριά", 1],
+      ["ΠΑΓΚΟΣ", "Επιφάνεια εργασίας ή κάθισμα", 2],
+      ["ΧΑΡΤΗΣ", "Δείχνει χώρες και πόλεις", 1],
+      ["ΚΥΚΛΟΣ", "Σχήμα με ακτίνα και διάμετρο", 1],
+      ["ΑΡΙΘΜΟ", "Μαθηματικό μέγεθος (αιτ.)", 2],
+      ["ΔΥΝΑΜΗ", "Ισχύς, ενέργεια", 1],
+      ["ΜΝΗΜΗ", "Ικανότητα να θυμόμαστε", 1],
+      ["ΣΚΕΨΗ", "Νοητική διεργασία", 1],
+      ["ΚΟΣΜΟΣ", "Σύμπαν ή πλήθος ανθρώπων", 1],
+      ["ΑΓΩΝΑΣ", "Αθλητική ή άλλη προσπάθεια", 1],
+      ["ΤΕΡΜΑ", "Γραμμή τερματισμού", 1],
+      ["ΣΤΑΔΙΟ", "Χώρος αθλητικών αγώνων", 1],
+      ["ΑΡΧΑΙΟ", "Πολύ παλιό, της αρχαιότητας", 2],
+      ["ΚΡΥΦΟ", "Μυστικό, αθέατο", 2],
+      ["ΛΑΜΠΡΟ", "Φωτεινό, εξαιρετικό", 2],
+
+      // 7+ letter Greek words
+      ["ΘΑΛΑΣΣΑ", "Το απέραντο γαλάζιο", 1],
+      ["ΟΥΡΑΝΟΣ", "Γαλάζιος τη μέρα, έναστρος τη νύχτα", 1],
+      ["ΦΕΓΓΑΡΙ", "Φυσικός δορυφόρος της Γης", 1],
+      ["ΣΥΝΝΕΦΟ", "Συγκέντρωση υδρατμών ψηλά", 1],
+      ["ΟΛΥΜΠΟΣ", "Κατοικία των δώδεκα θεών", 1],
+      ["ΕΛΛΑΔΑ", "Μεσογειακή χώρα της ιστορίας", 1],
+      ["ΜΟΥΣΙΚΗ", "Τέχνη των ήχων και μελωδιών", 1],
+      ["ΙΣΤΟΡΙΑ", "Μελέτη του παρελθόντος", 1],
+      ["ΑΛΗΘΕΙΑ", "Αντίθετο του ψέματος", 1],
+      ["ΑΡΜΟΝΙΑ", "Ισορροπία και συνύπαρξη", 2],
+      ["ΜΕΛΩΔΙΑ", "Ευχάριστη μουσική γραμμή", 2],
+      ["ΠΟΙΗΣΗ", "Τέχνη του έμμετρου λόγου", 2],
+      ["ΠΑΡΑΛΙΑ", "Ακτή για καλοκαιρινό μπάνιο", 1],
+      ["ΤΑΞΙΔΙ", "Μετακίνηση σε νέο τόπο", 1],
+      ["ΠΥΞΙΔΑ", "Δείχνει πάντα τον Βορρά", 2],
+      ["ΑΓΚΥΡΑ", "Κρατά το πλοίο σταθερό", 2],
+      ["ΚΥΚΛΑΔΕ", "Αρχή Κυκλάδων", 3],
+      ["ΠΕΛΑΓΟΣ", "Μεγάλη θαλάσσια έκταση", 2],
+      ["ΗΦΑΙΣΤΟ", "Θεό της φωτιάς (αιτ.)", 2],
+      ["ΑΠΟΛΛΩΝ", "Θεός της μουσικής και του φωτός", 2],
+      ["ΑΡΤΕΜΙΣ", "Θεά του κυνηγιού", 2],
+      ["ΔΗΜΗΤΡΑ", "Θεά της γεωργίας", 2],
+      ["ΟΔΥΣΣΕΑ", "Πολυμήχανος βασιλιάς Ιθάκης (αιτ.)", 2],
+      ["ΑΧΙΛΛΕΑ", "Ήρωας της Ιλιάδας (αιτ.)", 2],
+      ["ΜΕΛΙΣΣΑ", "Έντομο που φτιάχνει μέλι", 1],
+      ["ΔΕΛΦΙΝΙ", "Έξυπνο θαλάσσιο θηλαστικό", 1],
+      ["ΣΤΑΦΥΛΙ", "Καρπός του αμπελιού", 1],
+      ["ΡΟΔΑΚΙΝ", "Ρίζα ροδάκινου", 3],
+      ["ΚΕΡΑΜΙΚ", "Ρίζα κεραμικής", 3],
+      ["ΠΕΡΓΑΜΟ", "Αρχαία πόλη της Μικράς Ασίας (αιτ.)", 3],
+      ["ΑΡΙΘΜΟΣ", "Μαθηματική έννοια μέτρησης", 2],
+      ["ΕΠΙΣΤΗΜ", "Ρίζα επιστήμης", 3],
+      ["ΚΟΡΥΦΗ", "Υψηλότερο σημείο βουνού", 1],
+      ["ΠΛΑΤΕΙΑ", "Ανοιχτός δημόσιος χώρος πόλης", 1],
+      ["ΣΧΟΛΕΙΟ", "Χώρος εκπαίδευσης μαθητών", 1],
+      ["ΠΑΡΑΘΥΡ", "Ρίζα παραθύρου", 3],
+      ["ΤΡΑΠΕΖΙ", "Έπιπλο για φαγητό ή δουλειά", 1],
+      ["ΚΑΡΕΚΛΑ", "Έπιπλο για να καθόμαστε", 1],
+      ["ΛΑΜΠΑΔΑ", "Κερί της Ανάστασης", 1],
+      ["ΓΙΟΡΤΗ", "Χαρούμενη επέτειος", 1],
+      ["ΚΑΛΟΚΑΙ", "Αρχή καλοκαιριού", 3],
+      ["ΧΕΙΜΩΝΑ", "Η πιο κρύα εποχή (αιτ.)", 1],
+      ["ΑΝΟΙΞΗ", "Εποχή των λουλουδιών", 1],
+      ["ΔΙΑΜΑΝΤ", "Ρίζα διαμαντιού", 3],
+      ["ΠΡΩΤΑΘΛ", "Αρχή πρωταθλητή", 3],
+      ["ΣΥΜΒΟΛΟ", "Σημείο με ειδικό νόημα", 2],
+      ["ΑΙΝΙΓΜΑ", "Γρίφος που ζητά λύση", 2],
+      ["ΓΡΙΦΟΣ", "Έξυπνο πρόβλημα λογικής", 2],
+      ["ΘΗΣΑΥΡΟ", "Κρυμμένος πλούτος (αιτ.)", 2],
+      ["ΔΙΑΛΟΓΟ", "Συνομιλία δύο προσώπων (αιτ.)", 2],
+      ["ΚΟΣΜΗΜΑ", "Στολίδι από χρυσό ή ασήμι", 2],
+      ["ΟΡΙΖΟΝΤ", "Ρίζα ορίζοντα", 3],
+      ["ΚΑΤΑΡΡΑ", "Αρχή καταρράκτη", 3],
+      ["ΠΛΑΝΗΤΗ", "Ουράνιο σώμα σε τροχιά (αιτ.)", 2],
+      ["ΓΑΛΑΞΙΑ", "Σύστημα δισεκατομμυρίων άστρων (αιτ.)", 2],
+      ["ΚΟΜΗΤΗΣ", "Ουράνιο σώμα με φωτεινή ουρά", 2],
+      ["ΜΑΡΑΘΩΝ", "Ιστορικός τόπος δρόμου αντοχής", 3],
+      ["ΑΚΡΟΠΟΛ", "Ρίζα Ακρόπολης", 3],
+      ["ΛΑΒΥΡΙΝ", "Αρχή λαβύρινθου", 3],
+      ["ΑΜΦΟΡΕΑ", "Αρχαίο αγγείο με δύο λαβές (αιτ.)", 3],
+      ["ΣΙΩΠΗΛΟ", "Χωρίς ήχο, αθόρυβο", 2],
+      ["ΦΩΤΕΙΝΟ", "Γεμάτο φως", 2]
+    ];
+
+    const WORD_BANK_EN = [
+      // 3-letter English words
+      ["SUN", "Star at the center of our solar system", 1],
+      ["SKY", "Blue canopy overhead", 1],
+      ["SEA", "Vast body of salt water", 1],
+      ["AIR", "Invisible gas we breathe", 1],
+      ["ICE", "Frozen water", 1],
+      ["DEW", "Morning grass droplets", 1],
+      ["FOG", "Low-lying misty cloud", 1],
+      ["OAK", "Sturdy acorn-bearing tree", 1],
+      ["ELM", "Classic shade tree", 2],
+      ["FIR", "Evergreen conifer", 2],
+      ["ASH", "Fireplace residue or tree", 2],
+      ["IVY", "Climbing green vine", 1],
+      ["BEE", "Honey-making insect", 1],
+      ["ANT", "Industrious colony insect", 1],
+      ["OWL", "Nocturnal hooting bird", 1],
+      ["FOX", "Clever bushy-tailed mammal", 1],
+      ["CAT", "Purring household pet", 1],
+      ["DOG", "Loyal canine companion", 1],
+      ["BAT", "Nocturnal flying mammal", 1],
+      ["COD", "North Atlantic food fish", 2],
+      ["EEL", "Slender ribbon-like fish", 2],
+      ["RAM", "Male sheep or computer memory", 2],
+      ["EWE", "Female sheep", 3],
+      ["GNU", "African wildebeest", 3],
+      ["APE", "Tailless primate", 1],
+      ["ART", "Painting, sculpture, or music", 1],
+      ["ODE", "Lyric poem of praise", 2],
+      ["ERA", "Distinct historical period", 1],
+      ["AGE", "Length of existence", 1],
+      ["DAY", "Twenty-four hours", 1],
+      ["EVE", "Night before a holiday", 2],
+      ["ARC", "Curved segment of a circle", 2],
+      ["ORB", "Glowing sphere", 2],
+      ["RAY", "Beam of sunlight", 1],
+      ["HUE", "Tint or shade of color", 2],
+      ["INK", "Fluid inside a fountain pen", 1],
+      ["PEN", "Writing instrument", 1],
+      ["MAP", "Traveler's geographic guide", 1],
+      ["KEY", "Unlocks a door or mystery", 1],
+      ["GEM", "Cut and polished precious stone", 1],
+      ["ORE", "Mineral-bearing rock", 2],
+      ["TIN", "Silvery metal in cans", 2],
+      ["OIL", "Olive press product", 1],
+      ["TEA", "Steeped leafy beverage", 1],
+      ["PIE", "Baked pastry with filling", 1],
+      ["OAT", "Porridge grain", 1],
+      ["RYE", "Hearty bread grain", 2],
+      ["FIG", "Sweet Mediterranean fruit", 1],
+      ["JAM", "Fruit preserve on toast", 1],
+      ["CUP", "Mug's smaller cousin", 1],
+      ["PAN", "Skillet for cooking", 1],
+      ["POT", "Deep cooking vessel", 1],
+      ["OAR", "Rowboat paddle", 1],
+      ["NET", "Mesh used in tennis or fishing", 1],
+      ["BOW", "Ribbon knot or violin stick", 1],
+      ["ACE", "Top playing card or tennis serve", 1],
+      ["WIN", "Come out on top", 1],
+      ["JOY", "Deep feeling of happiness", 1],
+      ["AWE", "Reverent wonder", 2],
+      ["WIT", "Quick clever humor", 2],
+      ["VOW", "Solemn promise", 2],
+      ["LAW", "Rule enacted by a state", 1],
+      ["TAX", "Government levy", 2],
+      ["ZIP", "Postal code or brisk energy", 2],
+      ["ZAP", "Sudden jolt of energy", 2],
+      ["ZEN", "Calm meditative state", 2],
+      ["URN", "Classical vase", 3],
+      ["EGO", "Sense of self-importance", 2],
+      ["ION", "Electrically charged atom", 3],
+
+      // 4-letter English words
+      ["STAR", "Twinkling night-sky beacon", 1],
+      ["MOON", "Earth's natural satellite", 1],
+      ["WIND", "Moving current of air", 1],
+      ["RAIN", "Drops falling from clouds", 1],
+      ["SNOW", "Winter white flakes", 1],
+      ["WAVE", "Ocean swell or hand greeting", 1],
+      ["TIDE", "Ocean's lunar rise and fall", 1],
+      ["COVE", "Small sheltered bay", 2],
+      ["ISLE", "Poetic word for an island", 2],
+      ["PEAK", "Mountain summit", 1],
+      ["VALE", "Poetic valley", 3],
+      ["GLEN", "Narrow secluded valley", 3],
+      ["LAKE", "Inland body of water", 1],
+      ["POND", "Small calm body of water", 1],
+      ["TREE", "Woody plant with a trunk", 1],
+      ["LEAF", "Green blade on a branch", 1],
+      ["ROOT", "Underground anchor of a plant", 1],
+      ["ROSE", "Fragrant thorny flower", 1],
+      ["LILY", "Trumpet-shaped white flower", 1],
+      ["IRIS", "Eye part or purple flower", 2],
+      ["MOSS", "Velvety green forest carpet", 2],
+      ["FERN", "Feathery shade-loving plant", 2],
+      ["SEED", "Beginning of a plant", 1],
+      ["BIRD", "Feathered winged creature", 1],
+      ["DOVE", "Symbol of peace", 1],
+      ["HAWK", "Sharp-eyed raptor", 2],
+      ["SWAN", "Graceful long-necked waterfowl", 1],
+      ["WREN", "Tiny energetic songbird", 3],
+      ["LION", "King of the savanna", 1],
+      ["WOLF", "Pack-hunting wild canine", 1],
+      ["BEAR", "Hibernating forest mammal", 1],
+      ["DEER", "Antlered woodland animal", 1],
+      ["SEAL", "Playful marine mammal", 1],
+      ["CRAB", "Sideways-walking crustacean", 1],
+      ["FISH", "Gilled swimmer", 1],
+      ["FROG", "Leaping amphibian", 1],
+      ["MOTH", "Flame-attracted winged insect", 2],
+      ["TIME", "Measured by clocks", 1],
+      ["HOUR", "Sixty minutes", 1],
+      ["DAWN", "First light of morning", 1],
+      ["DUSK", "Twilight after sunset", 2],
+      ["NOON", "Midday twelve o'clock", 1],
+      ["YEAR", "Twelve months", 1],
+      ["PAST", "Already happened", 1],
+      ["HOME", "Place where the heart is", 1],
+      ["DOOR", "Room entrance", 1],
+      ["ROOF", "Top shelter of a house", 1],
+      ["WALL", "Brick or plaster divider", 1],
+      ["ROOM", "Interior space in a home", 1],
+      ["HALL", "Long corridor or grand space", 1],
+      ["ARCH", "Curved architectural span", 2],
+      ["CITY", "Bustling urban center", 1],
+      ["ROAD", "Paved route for travel", 1],
+      ["PORT", "Harbor town or left side of ship", 1],
+      ["PIER", "Wooden walkway over water", 2],
+      ["SHIP", "Ocean-going vessel", 1],
+      ["BOAT", "Small watercraft", 1],
+      ["SAIL", "Wind-catching canvas", 1],
+      ["MAST", "Tall pole supporting a sail", 2],
+      ["HELM", "Ship's steering wheel", 3],
+      ["BOOK", "Bound volume of pages", 1],
+      ["PAGE", "Single sheet in a book", 1],
+      ["WORD", "Unit of language", 1],
+      ["POEM", "Verse composition", 1],
+      ["MYTH", "Ancient legendary tale", 1],
+      ["EPIC", "Grand heroic narrative", 2],
+      ["TALE", "Imaginative story", 1],
+      ["SONG", "Vocal musical piece", 1],
+      ["TUNE", "Catchy melody", 1],
+      ["NOTE", "Musical pitch or short memo", 1],
+      ["LYRE", "Ancient Greek stringed instrument", 2],
+      ["HARP", "Angelic plucked instrument", 2],
+      ["DRUM", "Percussion beat maker", 1],
+      ["JAZZ", "Improvisational musical genre", 2],
+      ["GOLD", "Precious yellow metal", 1],
+      ["IRON", "Strong metal in steel", 1],
+      ["JADE", "Green ornamental gemstone", 2],
+      ["OPAL", "Iridescent birthstone", 2],
+      ["RUBY", "Deep red precious gem", 1],
+      ["SALT", "Essential kitchen seasoning", 1],
+      ["MILK", "Dairy staple", 1],
+      ["WINE", "Fermented grape drink", 1],
+      ["CAKE", "Birthday celebration dessert", 1],
+      ["PEAR", "Bell-shaped orchard fruit", 1],
+      ["PLUM", "Sweet purple stone fruit", 1],
+      ["LIME", "Tart green citrus", 1],
+      ["HERB", "Aromatic culinary plant", 2],
+      ["MINT", "Cooling leaf or coin factory", 2],
+      ["MIND", "Seat of thought and reason", 1],
+      ["SOUL", "Inner spirit", 1],
+      ["LOVE", "Deep affection", 1],
+      ["HOPE", "Optimistic expectation", 1],
+      ["CALM", "Peaceful and unruffled", 1],
+      ["BOLD", "Daring and fearless", 2],
+      ["WISE", "Showing sound judgment", 1],
+      ["TRUE", "In accordance with fact", 1],
+      ["PURE", "Unmixed and clean", 2],
+      ["KEEN", "Sharp or enthusiastic", 2],
+      ["DEFT", "Skillful and nimble", 3],
+      ["GIFT", "Wrapped present or talent", 1],
+      ["GOAL", "Target or soccer score", 1],
+      ["RACE", "Contest of speed", 1],
+      ["GAME", "Playful competition", 1],
+      ["PLAY", "Stage drama or recreation", 1],
+      ["CLUE", "Hint toward an answer", 1],
+      ["GRID", "Crossword's intersecting layout", 1],
+      ["ECHO", "Reflected sound wave", 1],
+      ["HALO", "Luminous ring of light", 2],
+      ["AURA", "Subtle surrounding atmosphere", 2],
+      ["ZEUS", "King of the Olympian gods", 1],
+      ["HERA", "Greek queen of the gods", 2],
+      ["ARES", "Greek god of war", 2],
+      ["ROME", "Italy's Eternal City", 1],
+      ["PERU", "Andean nation of Machu Picchu", 2],
+      ["OSLO", "Capital of Norway", 2],
+      ["NILE", "Egypt's historic river", 1],
+      ["ALPS", "Majestic European mountain range", 1],
+      ["ATOM", "Basic building block of matter", 1],
+      ["CODE", "Cipher or computer instructions", 1],
+      ["DATA", "Facts and figures", 1],
+      ["NODE", "Connection point in a network", 3],
+
+      // 5-letter English words
+      ["OCEAN", "Vast expanse of salt water", 1],
+      ["RIVER", "Flowing freshwater channel", 1],
+      ["CLOUD", "Floating mass of water vapor", 1],
+      ["STORM", "Thunder, lightning, and rain", 1],
+      ["LIGHT", "Illuminates the dark", 1],
+      ["SHADE", "Cool shelter from the sun", 1],
+      ["FLAME", "Dancing tongue of fire", 1],
+      ["EARTH", "Third planet from the Sun", 1],
+      ["STONE", "Hard piece of rock", 1],
+      ["BEACH", "Sandy coastal shoreline", 1],
+      ["COAST", "Where land meets the sea", 1],
+      ["CLIFF", "Steep rocky drop-off", 2],
+      ["FJORD", "Deep narrow glacial inlet", 3],
+      ["OASIS", "Fertile desert spring", 2],
+      ["DELTA", "Triangular river mouth", 2],
+      ["GROVE", "Small cluster of trees", 2],
+      ["CEDAR", "Fragrant evergreen timber", 2],
+      ["OLIVE", "Mediterranean symbol of peace", 1],
+      ["MAPLE", "Tree famed for sweet syrup", 1],
+      ["LOTUS", "Sacred aquatic blossom", 2],
+      ["TULIP", "Cup-shaped spring bulb flower", 1],
+      ["DAISY", "White-petaled meadow flower", 1],
+      ["EAGLE", "Majestic soaring raptor", 1],
+      ["ROBIN", "Red-breasted spring bird", 1],
+      ["CRANE", "Tall wading bird or lifting machine", 2],
+      ["TIGER", "Striped big cat of Asia", 1],
+      ["ZEBRA", "Black-and-white savanna grazer", 1],
+      ["WHALE", "Largest marine mammal", 1],
+      ["SHARK", "Apex ocean predator", 1],
+      ["OTTER", "Playful river swimmer", 2],
+      ["HORSE", "Galloping equine", 1],
+      ["SHEEP", "Woolly pasture animal", 1],
+      ["PANDA", "Bamboo-eating bear", 1],
+      ["KOALA", "Eucalyptus-loving marsupial", 2],
+      ["HOUSE", "Family dwelling", 1],
+      ["TOWER", "Tall narrow structure", 1],
+      ["PLAZA", "Open public town square", 2],
+      ["FORUM", "Ancient Roman gathering place", 2],
+      ["AGORA", "Ancient Greek marketplace", 2],
+      ["VAULT", "Arched ceiling or bank safe", 2],
+      ["TRAIN", "Locomotive-pulled cars", 1],
+      ["PLANE", "Winged aircraft", 1],
+      ["YACHT", "Sleek pleasure sailing vessel", 2],
+      ["COMPASS", "Magnetic direction finder", 2],
+      ["WHEEL", "Circular rotating invention", 1],
+      ["CLOCK", "Device showing the hours", 1],
+      ["WATCH", "Wrist timepiece", 1],
+      ["BELLS", "Chime from a steeple", 1],
+      ["MUSIC", "Art of rhythm and harmony", 1],
+      ["PIANO", "88-key instrument", 1],
+      ["FLUTE", "Slender woodwind instrument", 1],
+      ["CELLO", "Deep-toned bowed string instrument", 2],
+      ["OPERA", "Sung theatrical drama", 2],
+      ["TEMPO", "Speed of a musical piece", 2],
+      ["CHORD", "Three or more notes played together", 2],
+      ["LYRIC", "Song's poetic words", 2],
+      ["VERSE", "Line or stanza of poetry", 2],
+      ["NOVEL", "Full-length work of fiction", 1],
+      ["PROSE", "Ordinary non-metrical writing", 2],
+      ["ESSAY", "Short analytical composition", 2],
+      ["STORY", "Narrative account", 1],
+      ["FABLE", "Moral tale with talking animals", 2],
+      ["PAINT", "Pigment applied with a brush", 1],
+      ["MURAL", "Large artwork painted on a wall", 2],
+      ["CRAFT", "Skilled handiwork", 2],
+      ["BREAD", "Baked loaf from flour", 1],
+      ["HONEY", "Golden nectar from bees", 1],
+      ["APPLE", "Crisp orchard fruit", 1],
+      ["LEMON", "Zesty yellow citrus", 1],
+      ["GRAPE", "Vine fruit pressed for wine", 1],
+      ["PEACH", "Fuzzy summer stone fruit", 1],
+      ["MANGO", "Sweet tropical stone fruit", 1],
+      ["BERRY", "Small juicy fruit", 1],
+      ["OLIVE", "Greek grove fruit", 1],
+      ["SPICE", "Aromatic seasoning like cinnamon", 1],
+      ["BASIL", "Fragrant pesto herb", 2],
+      ["THYME", "Savory Mediterranean herb", 2],
+      ["CREAM", "Rich top layer of milk", 1],
+      ["SUGAR", "Sweet crystalline pantry staple", 1],
+      ["HEART", "Vital pumping organ", 1],
+      ["BRAIN", "Command center of the nervous system", 1],
+      ["VOICE", "Spoken or sung sound", 1],
+      ["SMILE", "Warm upward curve of the lips", 1],
+      ["DREAM", "Nighttime imagination", 1],
+      ["PEACE", "Harmony free from conflict", 1],
+      ["TRUTH", "Reality without deception", 1],
+      ["TRUST", "Firm belief in reliability", 1],
+      ["GRACE", "Effortless elegance", 2],
+      ["VALOR", "Courage in the face of danger", 3],
+      ["MIRTH", "Gladness and laughter", 3],
+      ["LUCID", "Clear and easy to understand", 3],
+      ["VIVID", "Bright and strikingly clear", 2],
+      ["NOBLE", "Of high moral character", 2],
+      ["SWIFT", "Moving with great speed", 2],
+      ["QUIET", "Hushed and peaceful", 1],
+      ["SOLAR", "Relating to the sun", 1],
+      ["LUNAR", "Relating to the moon", 2],
+      ["ORBIT", "Curved path around a star", 2],
+      ["COMET", "Icy traveler with a glowing tail", 2],
+      ["QUARK", "Subatomic elementary particle", 3],
+      ["PRISM", "Glass that splits white light", 2],
+      ["LASER", "Focused coherent beam of light", 2],
+      ["LOGIC", "Systematic sound reasoning", 2],
+      ["AXIOM", "Self-evident mathematical truth", 3],
+      ["EPOCH", "Significant starting point in history", 3],
+      ["RELIC", "Artifact surviving from antiquity", 2],
+      ["CROWN", "Jeweled royal headpiece", 1],
+      ["SWORD", "Bladed medieval weapon", 1],
+      ["SHIELD", "Protective battle gear", 1],
+      ["CHESS", "Classic 64-square strategy game", 1],
+      ["CRETE", "Largest Greek island", 1],
+      ["DELOS", "Sacred Cycladic island of Apollo", 3],
+      ["ATHEN", "Root of Athens", 3],
+      ["PARIS", "City of Light", 1],
+      ["TOKYO", "Japan's bustling capital", 1],
+      ["CAIRO", "Metropolis near the Great Pyramids", 2],
+      ["ANDES", "South America's longest mountain chain", 2],
+
+      // 6+ letter English words
+      ["ISLAND", "Land surrounded by water", 1],
+      ["FOREST", "Dense woodland ecosystem", 1],
+      ["DESERT", "Arid expanse of sand or stone", 1],
+      ["VALLEY", "Lowland nestled between hills", 1],
+      ["CANYON", "Deep gorge carved by a river", 2],
+      ["GLACIER", "Slow-moving river of ice", 2],
+      ["MEADOW", "Open grassy field of wildflowers", 1],
+      ["HARBOR", "Sheltered anchorage for ships", 1],
+      ["BRIDGE", "Structure spanning a river", 1],
+      ["CASTLE", "Fortified medieval residence", 1],
+      ["TEMPLE", "Sacred classical sanctuary", 1],
+      ["MARBLE", "Sculptural stone of Paros and Carrara", 2],
+      ["COLUMN", "Vertical architectural pillar", 2],
+      ["MOSAIC", "Art made from tiny colored tiles", 2],
+      ["SONNET", "Fourteen-line poetic form", 2],
+      ["MELODY", "Memorable sequence of musical notes", 1],
+      ["RHYTHM", "Steady pulse in music", 2],
+      ["VIOLIN", "Four-stringed orchestral lead", 1],
+      ["GUITAR", "Six-stringed fretted instrument", 1],
+      ["CANVAS", "Woven cloth for oil painting", 2],
+      ["STATUE", "Carved or cast likeness", 1],
+      ["MUSEUM", "Home of art and historical treasures", 1],
+      ["ATHENS", "Birthplace of classical democracy", 1],
+      ["SPARTA", "Ancient Greek warrior city-state", 2],
+      ["DELPHI", "Seat of the ancient Greek oracle", 2],
+      ["AEGEAN", "Sea dotted with Greek islands", 1],
+      ["IONIAN", "Western Greek sea and archipelago", 2],
+      ["RHODES", "Island of the ancient Colossus", 2],
+      ["PLANET", "World orbiting a star", 1],
+      ["GALAXY", "Billions of stars bound by gravity", 2],
+      ["NEBULA", "Interstellar cloud of dust and gas", 3],
+      ["ZENITH", "Highest point directly overhead", 3],
+      ["QUARTZ", "Crystalline mineral in watches", 2],
+      ["SILVER", "Lustrous precious white metal", 1],
+      ["COPPER", "Reddish conductive metal", 2],
+      ["BRONZE", "Ancient alloy of copper and tin", 2],
+      ["AMBER", "Fossilized golden tree resin", 2],
+      ["MEMORY", "Storehouse of past experiences", 1],
+      ["WISDOM", "Deep insight gained from experience", 1],
+      ["WONDER", "Feeling of amazed curiosity", 1],
+      ["RIDDLE", "Clever puzzle posed as a question", 1],
+      ["CIPHER", "Secret coded message", 3],
+      ["ENIGMA", "Baffling mystery or puzzle", 3],
+      ["VOYAGE", "Long journey by sea or space", 2],
+      ["ANCHOR", "Heavy hook keeping a ship moored", 1],
+      ["BEACON", "Guiding coastal signal light", 2],
+      ["GARDEN", "Cultivated plot of flowers or herbs", 1],
+      ["ORCHID", "Exotic symmetrical blossom", 2],
+      ["CACTUS", "Spiny desert succulent", 1],
+      ["FALCON", "Swift diving bird of prey", 2],
+      ["TURTLE", "Shelled slow-moving reptile", 1],
+      ["SALMON", "Upstream-swimming silver fish", 2],
+      ["DOLPHIN", "Intelligent ocean mammal", 1],
+      ["HORIZON", "Line where earth meets sky", 1],
+      ["COMPASS", "Navigational needle pointing north", 1],
+      ["LANTERN", "Portable enclosed lamp", 2],
+      ["MYSTERY", "Unsolved puzzle or whodunit", 1],
+      ["HARMONY", "Pleasing blend of musical notes", 2],
+      ["ODYSSEY", "Epic wandering journey", 2],
+      ["OLYMPUS", "Mythic home of Greek gods", 1],
+      ["PHOENIX", "Mythic bird reborn from ashes", 2],
+      ["LABYRINTH", "Intricate Cretan maze", 3],
+      ["SOLSTICE", "Longest or shortest day of the year", 3],
+      ["ECLIPSE", "Celestial shadow alignment", 2],
+      ["ALCHEMY", "Medieval forerunner of chemistry", 3],
+      ["SYMPHONY", "Grand orchestral composition", 2],
+      ["SPECTRUM", "Full band of rainbow colors", 2],
+      ["PARADOX", "Seemingly contradictory truth", 3]
+    ];
+
+    /* =========================================================================
+       4. PRE-VERIFIED FALLBACK GRIDS (GUARANTEED 100% SOLVABLE PER MODE)
+       ========================================================================= */
+    const FALLBACK_PUZZLES = {
+      el: {
+        easy: {
+          size: 7,
+          placements: [
+            { word: "ΗΛΙΟΣ", r: 0, c: 1, dir: "A", clue: "Το λαμπρό άστρο της ημέρας" },
+            { word: "ΗΡΑ",   r: 0, c: 1, dir: "D", clue: "Θεά του γάμου στον Όλυμπο" },
+            { word: "ΓΑΤΑ",  r: 2, c: 0, dir: "A", clue: "Νιαουρίζει στο σπίτι" },
+            { word: "ΣΠΙΤΙ", r: 0, c: 5, dir: "D", clue: "Κατοικία, εστία" },
+            { word: "ΨΩΜΙ",  r: 4, c: 2, dir: "A", clue: "Βασική τροφή από αλεύρι" },
+            { word: "ΩΡΑ",   r: 4, c: 3, dir: "D", clue: "Εξήντα λεπτά" },
+            { word: "ΘΕΑ",   r: 6, c: 1, dir: "A", clue: "Όμορφο πανόραμα" }
+          ]
+        }
+      },
+      en: {
+        easy: {
+          size: 7,
+          placements: [
+            { word: "OCEAN", r: 0, c: 1, dir: "A", clue: "Vast expanse of salt water" },
+            { word: "OAK",   r: 0, c: 1, dir: "D", clue: "Sturdy acorn-bearing tree" },
+            { word: "SKY",   r: 2, c: 0, dir: "A", clue: "Blue canopy overhead" },
+            { word: "NIGHT", r: 0, c: 5, dir: "D", clue: "Time of stars and moon" },
+            { word: "LIGHT", r: 4, c: 1, dir: "A", clue: "Illuminates the dark" },
+            { word: "GEM",   r: 4, c: 3, dir: "D", clue: "Cut and polished precious stone" },
+            { word: "AIM",   r: 6, c: 1, dir: "A", clue: "Direct toward a target" }
+          ]
+        }
+      }
+    };
+
+    /* =========================================================================
+       5. OFFLINE INTERSECTING CROSSWORD GENERATOR
+       ========================================================================= */
+    function shuffle(arr) {
+      const a = arr.slice();
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function prepareWordPool(lang, diffKey) {
+      const cfg = DIFFICULTIES[diffKey];
+      const raw = lang === "el" ? WORD_BANK_EL : WORD_BANK_EN;
+      const seen = new Set();
+      const pool = [];
+      for (const [w, clue, tier] of raw) {
+        const nw = normalizeWord(w, lang);
+        if (nw.length < 3 || nw.length > cfg.size) continue;
+        if (seen.has(nw)) continue;
+        seen.add(nw);
+        // Weight by difficulty tier
+        let weight = 1;
+        if (diffKey === "easy") weight = tier === 1 ? 3 : (tier === 2 ? 1 : 0);
+        else if (diffKey === "medium") weight = tier <= 2 ? 2 : 0.4;
+        else if (diffKey === "hard") weight = tier === 2 ? 3 : (tier === 3 ? 2 : 1);
+        else weight = tier === 3 ? 4 : (tier === 2 ? 3 : 1);
+        if (weight > 0) pool.push({ word: nw, clue, tier, weight });
+      }
+      return pool;
+    }
+
+    function canPlaceWord(grid, size, word, r, c, dir, requireIntersection) {
+      const dr = dir === "D" ? 1 : 0;
+      const dc = dir === "A" ? 1 : 0;
+      const len = word.length;
+
+      if (r < 0 || c < 0 || r + dr * (len - 1) >= size || c + dc * (len - 1) >= size) {
+        return null;
+      }
+
+      // Cell before start and after end must be empty
+      const br = r - dr, bc = c - dc;
+      if (br >= 0 && bc >= 0 && grid[br][bc] !== null) return null;
+      const ar = r + dr * len, ac = c + dc * len;
+      if (ar < size && ac < size && grid[ar][ac] !== null) return null;
+
+      let intersections = 0;
+      for (let i = 0; i < len; i++) {
+        const cr = r + dr * i;
+        const cc = c + dc * i;
+        const existing = grid[cr][cc];
+        if (existing !== null) {
+          if (existing.letter !== word[i]) return null;
+          // Cannot overlap a word running in the same direction
+          if (existing.dirs.has(dir)) return null;
+          intersections++;
+        } else {
+          // Perpendicular neighbors must be empty to prevent accidental 2-letter adjacencies
+          if (dir === "A") {
+            if (cr > 0 && grid[cr - 1][cc] !== null) return null;
+            if (cr + 1 < size && grid[cr + 1][cc] !== null) return null;
+          } else {
+            if (cc > 0 && grid[cr][cc - 1] !== null) return null;
+            if (cc + 1 < size && grid[cr][cc + 1] !== null) return null;
+          }
+        }
+      }
+
+      if (requireIntersection && intersections === 0) return null;
+      return intersections;
+    }
+
+    function placeWordOnGrid(grid, word, r, c, dir) {
+      const dr = dir === "D" ? 1 : 0;
+      const dc = dir === "A" ? 1 : 0;
+      for (let i = 0; i < word.length; i++) {
+        const cr = r + dr * i;
+        const cc = c + dc * i;
+        if (grid[cr][cc] === null) {
+          grid[cr][cc] = { letter: word[i], dirs: new Set([dir]) };
+        } else {
+          grid[cr][cc].dirs.add(dir);
+        }
+      }
+    }
+
+    function attemptGenerate(pool, cfg) {
+      const size = cfg.size;
+      const grid = Array.from({ length: size }, () => Array(size).fill(null));
+      const placements = [];
+      const usedWords = new Set();
+
+      // Sort candidates with weighted randomness, favoring slightly longer seed words first
+      const candidates = pool
+        .map((item) => ({ item, sortKey: Math.random() * item.weight + (item.word.length >= 4 ? 0.5 : 0) }))
+        .sort((a, b) => b.sortKey - a.sortKey)
+        .map((x) => x.item);
+
+      // Pick a seed word near the center
+      const seedPool = candidates.filter((x) => x.word.length >= Math.min(5, size - 1) && x.word.length <= size);
+      const seed = seedPool[Math.floor(Math.random() * Math.min(8, seedPool.length))] || candidates[0];
+      const seedDir = Math.random() < 0.5 ? "A" : "D";
+      const seedR = seedDir === "A" ? Math.floor(size / 2) : Math.floor((size - seed.word.length) / 2);
+      const seedC = seedDir === "A" ? Math.floor((size - seed.word.length) / 2) : Math.floor(size / 2);
+
+      placeWordOnGrid(grid, seed.word, seedR, seedC, seedDir);
+      placements.push({ word: seed.word, clue: seed.clue, r: seedR, c: seedC, dir: seedDir });
+      usedWords.add(seed.word);
+
+      // Multi-pass greedy intersection placement
+      const maxPasses = 3;
+      let totalIntersections = 0;
+
+      for (let pass = 0; pass < maxPasses && placements.length < cfg.maxWords; pass++) {
+        const passList = shuffle(candidates);
+        for (const cand of passList) {
+          if (placements.length >= cfg.maxWords) break;
+          if (usedWords.has(cand.word)) continue;
+
+          let best = null;
+          const dirs = Math.random() < 0.5 ? ["A", "D"] : ["D", "A"];
+          const acrossCount = placements.filter((p) => p.dir === "A").length;
+          const downCount = placements.length - acrossCount;
+
+          // Find matching letters on the grid
+          for (let r = 0; r < size; r++) {
+            for (let c = 0; c < size; c++) {
+              const cell = grid[r][c];
+              if (!cell) continue;
+              for (let i = 0; i < cand.word.length; i++) {
+                if (cand.word[i] !== cell.letter) continue;
+                for (const dir of dirs) {
+                  const sr = dir === "D" ? r - i : r;
+                  const sc = dir === "A" ? c - i : c;
+                  const inter = canPlaceWord(grid, size, cand.word, sr, sc, dir, true);
+                  if (inter === null) continue;
+
+                  // Score placement: intersections + balance + center proximity + tier
+                  const midR = sr + (dir === "D" ? cand.word.length / 2 : 0);
+                  const midC = sc + (dir === "A" ? cand.word.length / 2 : 0);
+                  const dist = Math.abs(midR - (size - 1) / 2) + Math.abs(midC - (size - 1) / 2);
+                  const dirBonus = (dir === "A" && acrossCount <= downCount) || (dir === "D" && downCount <= acrossCount) ? 2.5 : 0;
+                  const score = inter * 14 + dirBonus + cand.word.length * 0.7 - dist * 0.6 + cand.weight * 0.5;
+                  if (!best || score > best.score) {
+                    best = { r: sr, c: sc, dir, inter, score };
+                  }
+                }
+              }
+            }
+          }
+
+          if (best) {
+            placeWordOnGrid(grid, cand.word, best.r, best.c, best.dir);
+            placements.push({ word: cand.word, clue: cand.clue, r: best.r, c: best.c, dir: best.dir });
+            usedWords.add(cand.word);
+            totalIntersections += best.inter;
+          }
+        }
+      }
+
+      const acrossCount = placements.filter((p) => p.dir === "A").length;
+      const downCount = placements.length - acrossCount;
+      let filled = 0;
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) if (grid[r][c]) filled++;
+      }
+
+      const balancePenalty = Math.abs(acrossCount - downCount) * 3;
+      const score = placements.length * 10 + totalIntersections * 8 + filled * 0.8 - balancePenalty;
+      const valid = placements.length >= cfg.minWords && acrossCount >= 2 && downCount >= 2;
+      return { size, placements, score, valid };
+    }
+
+    function buildPuzzleModel(size, placements) {
+      // Build solution matrix
+      const solution = Array.from({ length: size }, () => Array(size).fill(null));
+      for (const p of placements) {
+        const dr = p.dir === "D" ? 1 : 0;
+        const dc = p.dir === "A" ? 1 : 0;
+        for (let i = 0; i < p.word.length; i++) {
+          solution[p.r + dr * i][p.c + dc * i] = p.word[i];
+        }
+      }
+
+      // Assign standard crossword numbers (top-to-bottom, left-to-right)
+      const numbers = Array.from({ length: size }, () => Array(size).fill(0));
+      const startsMap = new Map();
+      for (const p of placements) {
+        const key = `${p.r},${p.c}`;
+        if (!startsMap.has(key)) startsMap.set(key, []);
+        startsMap.get(key).push(p);
+      }
+
+      let num = 1;
+      const cluesAcross = [];
+      const cluesDown = [];
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const key = `${r},${c}`;
+          if (!startsMap.has(key)) continue;
+          numbers[r][c] = num;
+          for (const p of startsMap.get(key)) {
+            const cells = [];
+            const dr = p.dir === "D" ? 1 : 0;
+            const dc = p.dir === "A" ? 1 : 0;
+            for (let i = 0; i < p.word.length; i++) {
+              cells.push([p.r + dr * i, p.c + dc * i]);
+            }
+            const entry = { num, dir: p.dir, r: p.r, c: p.c, word: p.word, clue: p.clue, cells };
+            if (p.dir === "A") cluesAcross.push(entry);
+            else cluesDown.push(entry);
+          }
+          num++;
+        }
+      }
+
+      return {
+        id: Date.now() + "_" + Math.random().toString(36).slice(2, 7),
+        size,
+        solution,
+        numbers,
+        cluesAcross,
+        cluesDown,
+        entries: Array.from({ length: size }, () => Array(size).fill("")),
+        notes: Array.from({ length: size }, () => Array(size).fill("")),
+        status: Array.from({ length: size }, () => Array(size).fill("")), // "", "wrong", "correct", "revealed"
+        elapsed: 0,
+        completed: false,
+        activeR: cluesAcross[0] ? cluesAcross[0].r : cluesDown[0].r,
+        activeC: cluesAcross[0] ? cluesAcross[0].c : cluesDown[0].c,
+        activeDir: cluesAcross[0] ? "A" : "D"
+      };
+    }
+
+    function generatePuzzle(lang, diffKey) {
+      const cfg = DIFFICULTIES[diffKey];
+      const pool = prepareWordPool(lang, diffKey);
+      let best = null;
+      const attempts = diffKey === "expert" ? 22 : 16;
+
+      for (let i = 0; i < attempts; i++) {
+        const res = attemptGenerate(pool, cfg);
+        if (!best || (res.valid && !best.valid) || (res.valid === best.valid && res.score > best.score)) {
+          best = res;
+        }
+      }
+
+      if (best && best.placements.length >= 4) {
+        return buildPuzzleModel(best.size, best.placements);
+      }
+
+      // Guaranteed fallback
+      const fb = (FALLBACK_PUZZLES[lang] && FALLBACK_PUZZLES[lang].easy) || FALLBACK_PUZZLES.en.easy;
+      return buildPuzzleModel(fb.size, fb.placements);
+    }
+
+    /* =========================================================================
+       6. APPLICATION STATE & PERSISTENCE (localStorage)
+       ========================================================================= */
+    function loadSavedData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return null;
+    }
+
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const saved = loadSavedData();
+
+    const state = {
+      lang: (saved && saved.lang) || "el",
+      diff: (saved && saved.diff) || "easy",
+      theme: (saved && saved.theme) || (prefersDark ? "dark" : "light"),
+      expertNoHint: Boolean(saved && saved.expertNoHint),
+      hideSplash: Boolean(saved && saved.hideSplash),
+      puzzles: (saved && saved.puzzles) || {}, // key: `${lang}_${diff}`
+      stats: (saved && saved.stats) || {},     // key: `${lang}_${diff}` => { solved, bestTime }
+      pencilMode: false,
+      paused: false,
+      clueTab: "A"
+    };
+
+    function modeKey(lang = state.lang, diff = state.diff) {
+      return `${lang}_${diff}`;
+    }
+
+    function getActivePuzzle() {
+      const key = modeKey();
+      if (!state.puzzles[key]) {
+        state.puzzles[key] = generatePuzzle(state.lang, state.diff);
+      }
+      return state.puzzles[key];
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          lang: state.lang,
+          diff: state.diff,
+          theme: state.theme,
+          expertNoHint: state.expertNoHint,
+          hideSplash: state.hideSplash,
+          puzzles: state.puzzles,
+          stats: state.stats
+        }));
+      } catch (_) {}
+    }
+
+    function isNoHintActive() {
+      return state.diff === "expert" && state.expertNoHint;
+    }
+
+    /* =========================================================================
+       7. WORD / CLUE LOOKUP HELPERS
+       ========================================================================= */
+    function getClueForCell(puzzle, r, c, dir) {
+      const list = dir === "A" ? puzzle.cluesAcross : puzzle.cluesDown;
+      return list.find((cl) => cl.cells.some(([cr, cc]) => cr === r && cc === c)) || null;
+    }
+
+    function getActiveClue(puzzle) {
+      let cl = getClueForCell(puzzle, puzzle.activeR, puzzle.activeC, puzzle.activeDir);
+      if (!cl) {
+        const other = puzzle.activeDir === "A" ? "D" : "A";
+        cl = getClueForCell(puzzle, puzzle.activeR, puzzle.activeC, other);
+        if (cl) puzzle.activeDir = other;
+      }
+      if (!cl) {
+        cl = puzzle.cluesAcross[0] || puzzle.cluesDown[0];
+        if (cl) {
+          puzzle.activeR = cl.r;
+          puzzle.activeC = cl.c;
+          puzzle.activeDir = cl.dir;
+        }
+      }
+      return cl;
+    }
+
+    function getAllCluesOrdered(puzzle) {
+      return [...puzzle.cluesAcross, ...puzzle.cluesDown];
+    }
+
+    function isClueFilled(puzzle, cl) {
+      return cl.cells.every(([r, c]) => Boolean(puzzle.entries[r][c]));
+    }
+
+    /* =========================================================================
+       8. UI RENDERING
+       ========================================================================= */
+    const el = {
+      appTitle: document.getElementById("appTitle"),
+      diffPillBtn: document.getElementById("diffPillBtn"),
+      timerDisplay: document.getElementById("timerDisplay"),
+      langElBtn: document.getElementById("langElBtn"),
+      langEnBtn: document.getElementById("langEnBtn"),
+      themeBtn: document.getElementById("themeBtn"),
+      infoBtn: document.getElementById("infoBtn"),
+      pencilBtn: document.getElementById("pencilBtn"),
+      checkBtn: document.getElementById("checkBtn"),
+      revealBtn: document.getElementById("revealBtn"),
+      clearBtn: document.getElementById("clearBtn"),
+      pauseBtn: document.getElementById("pauseBtn"),
+      cluesBtn: document.getElementById("cluesBtn"),
+      stage: document.getElementById("stage"),
+      gridFrame: document.getElementById("gridFrame"),
+      grid: document.getElementById("grid"),
+      pauseOverlay: document.getElementById("pauseOverlay"),
+      pauseTitle: document.getElementById("pauseTitle"),
+      pauseSub: document.getElementById("pauseSub"),
+      resumeBtn: document.getElementById("resumeBtn"),
+      prevClueBtn: document.getElementById("prevClueBtn"),
+      nextClueBtn: document.getElementById("nextClueBtn"),
+      activeClueWrap: document.getElementById("activeClueWrap"),
+      activeClueBadge: document.getElementById("activeClueBadge"),
+      activeClueText: document.getElementById("activeClueText"),
+      keyboard: document.getElementById("keyboard"),
+      toast: document.getElementById("toast"),
+      themeColorMeta: document.getElementById("themeColorMeta"),
+      // Modals
+      cluesModal: document.getElementById("cluesModal"),
+      cluesModalTitle: document.getElementById("cluesModalTitle"),
+      tabAcross: document.getElementById("tabAcross"),
+      tabDown: document.getElementById("tabDown"),
+      clueList: document.getElementById("clueList"),
+      diffModal: document.getElementById("diffModal"),
+      diffModalTitle: document.getElementById("diffModalTitle"),
+      diffOptionsList: document.getElementById("diffOptionsList"),
+      noHintLabel: document.getElementById("noHintLabel"),
+      noHintCheckbox: document.getElementById("noHintCheckbox"),
+      newPuzzleBtn: document.getElementById("newPuzzleBtn"),
+      actionModal: document.getElementById("actionModal"),
+      actionModalTitle: document.getElementById("actionModalTitle"),
+      actionModalBody: document.getElementById("actionModalBody"),
+      infoModal: document.getElementById("infoModal"),
+      infoModalTitle: document.getElementById("infoModalTitle"),
+      statsGrid: document.getElementById("statsGrid"),
+      whatsNewTitle: document.getElementById("whatsNewTitle"),
+      versionPill: document.getElementById("versionPill"),
+      versionFeaturesUl: document.getElementById("versionFeaturesUl"),
+      openInstallGuideBtn: document.getElementById("openInstallGuideBtn"),
+      manualUpdateCheckBtn: document.getElementById("manualUpdateCheckBtn"),
+      victoryModal: document.getElementById("victoryModal"),
+      victoryTitle: document.getElementById("victoryTitle"),
+      victoryStats: document.getElementById("victoryStats"),
+      victoryNewBtn: document.getElementById("victoryNewBtn"),
+      // Update banner
+      updateBanner: document.getElementById("updateBanner"),
+      updateBannerTitle: document.getElementById("updateBannerTitle"),
+      updateFeaturesList: document.getElementById("updateFeaturesList"),
+      updateReloadBtn: document.getElementById("updateReloadBtn"),
+      updateLaterBtn: document.getElementById("updateLaterBtn"),
+      // Splash screen
+      splashScreen: document.getElementById("splashScreen"),
+      splashLangElBtn: document.getElementById("splashLangElBtn"),
+      splashLangEnBtn: document.getElementById("splashLangEnBtn"),
+      splashTitle: document.getElementById("splashTitle"),
+      splashSub: document.getElementById("splashSub"),
+      installBoxTitle: document.getElementById("installBoxTitle"),
+      installOsBadge: document.getElementById("installOsBadge"),
+      installStepsList: document.getElementById("installStepsList"),
+      androidPromptBtn: document.getElementById("androidPromptBtn"),
+      splashStartBtn: document.getElementById("splashStartBtn"),
+      splashSkipCheckbox: document.getElementById("splashSkipCheckbox"),
+      splashSkipLabel: document.getElementById("splashSkipLabel")
+    };
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      el.toast.textContent = msg;
+      el.toast.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.toast.classList.remove("visible"), 2400);
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute("data-theme", state.theme);
+      el.themeBtn.textContent = state.theme === "dark" ? "☀️" : "🌙";
+      el.themeColorMeta.setAttribute("content", state.theme === "dark" ? "#0D1422" : "#1B3B6F");
+    }
+
+    function applyTranslations() {
+      const t = I18N[state.lang];
+      document.documentElement.lang = state.lang;
+      el.appTitle.textContent = t.appTitle;
+      const cfg = DIFFICULTIES[state.diff];
+      el.diffPillBtn.textContent = `${t.diffNames[state.diff]} ${cfg.size}×${cfg.size}${isNoHintActive() ? " 🔒" : ""} ▾`;
+      el.langElBtn.classList.toggle("active", state.lang === "el");
+      el.langEnBtn.classList.toggle("active", state.lang === "en");
+
+      document.querySelectorAll("[data-i18n]").forEach((node) => {
+        const k = node.getAttribute("data-i18n");
+        if (t[k]) node.textContent = t[k];
+      });
+
+      el.pauseTitle.textContent = t.pauseTitle;
+      el.pauseSub.textContent = t.pauseSub;
+      el.resumeBtn.textContent = t.resume;
+      el.cluesModalTitle.textContent = t.cluesTitle;
+      el.tabAcross.textContent = t.across;
+      el.tabDown.textContent = t.down;
+      el.diffModalTitle.textContent = t.diffTitle;
+      el.noHintLabel.textContent = t.noHintLabel;
+      el.newPuzzleBtn.textContent = t.newPuzzle;
+      el.infoModalTitle.textContent = t.infoTitle;
+      el.whatsNewTitle.textContent = t.whatsNew;
+      el.openInstallGuideBtn.textContent = t.openInstallGuide;
+      el.manualUpdateCheckBtn.textContent = t.checkUpdates;
+      el.victoryTitle.textContent = t.victoryTitle;
+      el.victoryNewBtn.textContent = t.newPuzzle;
+      el.updateReloadBtn.textContent = t.updateReload;
+      el.updateLaterBtn.textContent = t.later;
+
+      const noHint = isNoHintActive();
+      el.checkBtn.disabled = noHint;
+      el.revealBtn.disabled = noHint;
+      el.pencilBtn.classList.toggle("active", state.pencilMode);
+      renderSplashScreen();
+    }
+
+    /* =========================================================================
+       8b. MOBILE OS AUTO-DETECTION & LAUNCH SPLASH SCREEN
+       ========================================================================= */
+    let deferredInstallPrompt = null;
+
+    function detectMobileOS() {
+      const ua = navigator.userAgent || "";
+      const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      if (isIOS) return "ios";
+      if (/Android/i.test(ua)) return "android";
+      return "other";
+    }
+
+    function isStandalonePWA() {
+      return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+        window.navigator.standalone === true;
+    }
+
+    function renderSplashScreen() {
+      const t = I18N[state.lang];
+      const os = detectMobileOS();
+      const installed = isStandalonePWA();
+
+      el.splashLangElBtn.classList.toggle("active", state.lang === "el");
+      el.splashLangEnBtn.classList.toggle("active", state.lang === "en");
+      el.splashTitle.textContent = t.appTitle;
+      el.splashSub.textContent = t.splashSub(APP_VERSION);
+      el.splashStartBtn.textContent = t.splashStart;
+      el.splashSkipLabel.textContent = t.splashSkip;
+      el.splashSkipCheckbox.checked = state.hideSplash;
+      el.androidPromptBtn.textContent = t.androidInstallNow;
+
+      let title, badge, steps;
+      if (installed) {
+        title = t.installTitleInstalled;
+        badge = t.installBadgeInstalled;
+        steps = t.installStepsInstalled;
+      } else if (os === "ios") {
+        title = t.installTitleIos;
+        badge = t.installBadgeIos;
+        steps = t.installStepsIos;
+      } else if (os === "android") {
+        title = t.installTitleAndroid;
+        badge = t.installBadgeAndroid;
+        steps = t.installStepsAndroid;
+      } else {
+        title = t.installTitleDesktop;
+        badge = t.installBadgeDesktop;
+        steps = t.installStepsDesktop;
+      }
+
+      el.installBoxTitle.textContent = title;
+      el.installOsBadge.textContent = badge;
+      el.installStepsList.innerHTML = "";
+      for (const s of steps) {
+        const li = document.createElement("li");
+        li.innerHTML = s;
+        el.installStepsList.appendChild(li);
+      }
+
+      el.androidPromptBtn.style.display = (!installed && os === "android" && deferredInstallPrompt) ? "block" : "none";
+    }
+
+    function openSplashScreen() {
+      renderSplashScreen();
+      el.splashScreen.classList.add("visible");
+    }
+
+    function closeSplashScreen() {
+      el.splashScreen.classList.remove("visible");
+      sizeGrid();
+    }
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      renderSplashScreen();
+    });
+
+    function sizeGrid() {
+      const puzzle = getActivePuzzle();
+      const rect = el.stage.getBoundingClientRect();
+      const pad = 16;
+      const avail = Math.max(180, Math.min(rect.width - pad, rect.height - pad));
+      const gaps = puzzle.size - 1;
+      const cellPx = Math.floor((avail - 6 - gaps) / puzzle.size);
+      const gridPx = cellPx * puzzle.size + gaps;
+
+      el.grid.style.gridTemplateColumns = `repeat(${puzzle.size}, ${cellPx}px)`;
+      el.grid.style.gridTemplateRows = `repeat(${puzzle.size}, ${cellPx}px)`;
+      el.grid.style.width = `${gridPx}px`;
+      el.grid.style.height = `${gridPx}px`;
+
+      const letterSize = Math.max(12, Math.floor(cellPx * 0.56));
+      const numSize = Math.max(7, Math.floor(cellPx * 0.24));
+      const noteSize = Math.max(7, Math.floor(cellPx * 0.25));
+      el.grid.style.setProperty("--letter-size", `${letterSize}px`);
+      el.grid.style.setProperty("--num-size", `${numSize}px`);
+      el.grid.style.setProperty("--note-size", `${noteSize}px`);
+    }
+
+    function renderGrid() {
+      const puzzle = getActivePuzzle();
+      const activeClue = getActiveClue(puzzle);
+      const wordSet = new Set(activeClue ? activeClue.cells.map(([r, c]) => `${r},${c}`) : []);
+
+      el.grid.innerHTML = "";
+      const frag = document.createDocumentFragment();
+
+      for (let r = 0; r < puzzle.size; r++) {
+        for (let c = 0; c < puzzle.size; c++) {
+          const cell = document.createElement("div");
+          cell.className = "cell";
+          cell.dataset.r = r;
+          cell.dataset.c = c;
+
+          if (puzzle.solution[r][c] === null) {
+            cell.classList.add("block");
+            cell.setAttribute("aria-hidden", "true");
+          } else {
+            const key = `${r},${c}`;
+            if (wordSet.has(key)) cell.classList.add("in-word");
+            if (r === puzzle.activeR && c === puzzle.activeC) cell.classList.add("active");
+            const st = puzzle.status[r][c];
+            if (st) cell.classList.add(st);
+
+            if (puzzle.numbers[r][c]) {
+              const numSpan = document.createElement("span");
+              numSpan.className = "cell-num";
+              numSpan.textContent = puzzle.numbers[r][c];
+              cell.appendChild(numSpan);
+            }
+
+            const val = puzzle.entries[r][c];
+            if (val) {
+              const letterSpan = document.createElement("span");
+              letterSpan.className = "cell-letter";
+              letterSpan.textContent = val;
+              cell.appendChild(letterSpan);
+            } else if (puzzle.notes[r][c]) {
+              const notesWrap = document.createElement("div");
+              notesWrap.className = "cell-notes";
+              for (const ch of puzzle.notes[r][c].slice(0, 4)) {
+                const n = document.createElement("span");
+                n.className = "cell-note";
+                n.textContent = ch;
+                notesWrap.appendChild(n);
+              }
+              cell.appendChild(notesWrap);
+            }
+          }
+          frag.appendChild(cell);
+        }
+      }
+      el.grid.appendChild(frag);
+      sizeGrid();
+      renderActiveClueBar();
+      el.timerDisplay.textContent = formatTime(puzzle.elapsed);
+      el.pauseOverlay.classList.toggle("visible", state.paused);
+    }
+
+    function renderActiveClueBar() {
+      const puzzle = getActivePuzzle();
+      const cl = getActiveClue(puzzle);
+      const t = I18N[state.lang];
+      if (!cl) {
+        el.activeClueBadge.textContent = "";
+        el.activeClueText.textContent = "";
+        return;
+      }
+      const dirLabel = cl.dir === "A" ? t.acrossShort : t.downShort;
+      el.activeClueBadge.textContent = `${cl.num} ${dirLabel}`;
+      el.activeClueText.textContent = `${cl.clue} (${cl.word.length})`;
+    }
+
+    /* =========================================================================
+       9. CUSTOM ON-SCREEN KEYBOARDS (GREEK & ENGLISH)
+       ========================================================================= */
+    const KEYBOARD_LAYOUTS = {
+      el: [
+        ["Ε", "Ρ", "Τ", "Υ", "Θ", "Ι", "Ο", "Π"],
+        ["Α", "Σ", "Δ", "Φ", "Γ", "Η", "Ξ", "Κ", "Λ"],
+        ["Ζ", "Χ", "Ψ", "Ω", "Β", "Ν", "Μ", "BACK"]
+      ],
+      en: [
+        ["Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"],
+        ["A", "S", "D", "F", "G", "H", "J", "K", "L"],
+        ["Z", "X", "C", "V", "B", "N", "M", "BACK"]
+      ]
+    };
+
+    function renderKeyboard() {
+      const rows = KEYBOARD_LAYOUTS[state.lang];
+      el.keyboard.innerHTML = "";
+      for (const row of rows) {
+        const rowDiv = document.createElement("div");
+        rowDiv.className = "kb-row";
+        for (const k of row) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "kb-key" + (k === "BACK" ? " kb-fn" : "");
+          btn.dataset.key = k;
+          btn.textContent = k === "BACK" ? "⌫" : k;
+          btn.setAttribute("aria-label", k === "BACK" ? "Backspace" : k);
+          rowDiv.appendChild(btn);
+        }
+        el.keyboard.appendChild(rowDiv);
+      }
+    }
+
+    /* =========================================================================
+       10. SMART CROSSWORD INTERACTION & CURSOR FLOW
+       ========================================================================= */
+    function handleCellTap(r, c) {
+      if (state.paused) return;
+      const puzzle = getActivePuzzle();
+      if (puzzle.solution[r][c] === null) return;
+
+      if (puzzle.activeR === r && puzzle.activeC === c) {
+        // Toggle direction if a word exists in the other direction
+        const other = puzzle.activeDir === "A" ? "D" : "A";
+        if (getClueForCell(puzzle, r, c, other)) {
+          puzzle.activeDir = other;
+        }
+      } else {
+        puzzle.activeR = r;
+        puzzle.activeC = c;
+        if (!getClueForCell(puzzle, r, c, puzzle.activeDir)) {
+          const other = puzzle.activeDir === "A" ? "D" : "A";
+          if (getClueForCell(puzzle, r, c, other)) puzzle.activeDir = other;
+        }
+      }
+      persistState();
+      renderGrid();
+    }
+
+    function handleLetterInput(rawChar) {
+      if (state.paused) return;
+      const puzzle = getActivePuzzle();
+      if (puzzle.completed) return;
+      const ch = normalizeChar(rawChar, state.lang);
+      if (!ch) return;
+
+      const r = puzzle.activeR;
+      const c = puzzle.activeC;
+      if (puzzle.solution[r][c] === null) return;
+
+      if (state.pencilMode) {
+        // Toggle candidate letter in pencil notes
+        if (puzzle.entries[r][c]) return;
+        let n = puzzle.notes[r][c] || "";
+        if (n.includes(ch)) n = n.replace(ch, "");
+        else if (n.length < 4) n += ch;
+        else n = n.slice(1) + ch;
+        puzzle.notes[r][c] = n;
+        persistState();
+        renderGrid();
+        return;
+      }
+
+      // Normal letter entry
+      puzzle.entries[r][c] = ch;
+      puzzle.notes[r][c] = "";
+      if (puzzle.status[r][c] !== "revealed") {
+        puzzle.status[r][c] = "";
+      }
+
+      // Smart cursor advance: next empty cell in active word, else next cell
+      const cl = getActiveClue(puzzle);
+      if (cl) {
+        const idx = cl.cells.findIndex(([cr, cc]) => cr === r && cc === c);
+        if (idx >= 0) {
+          let nextIdx = -1;
+          for (let i = idx + 1; i < cl.cells.length; i++) {
+            const [nr, nc] = cl.cells[i];
+            if (!puzzle.entries[nr][nc]) {
+              nextIdx = i;
+              break;
+            }
+          }
+          if (nextIdx === -1 && idx + 1 < cl.cells.length) {
+            nextIdx = idx + 1;
+          }
+          if (nextIdx !== -1) {
+            puzzle.activeR = cl.cells[nextIdx][0];
+            puzzle.activeC = cl.cells[nextIdx][1];
+          }
+        }
+      }
+
+      checkCompletion(puzzle);
+      persistState();
+      renderGrid();
+    }
+
+    function handleBackspace() {
+      if (state.paused) return;
+      const puzzle = getActivePuzzle();
+      if (puzzle.completed) return;
+
+      const r = puzzle.activeR;
+      const c = puzzle.activeC;
+      if (puzzle.solution[r][c] === null) return;
+
+      if (puzzle.entries[r][c] || puzzle.notes[r][c]) {
+        puzzle.entries[r][c] = "";
+        puzzle.notes[r][c] = "";
+        if (puzzle.status[r][c] !== "revealed") puzzle.status[r][c] = "";
+      } else {
+        // Step back to previous cell in the active word and clear it
+        const cl = getActiveClue(puzzle);
+        if (cl) {
+          const idx = cl.cells.findIndex(([cr, cc]) => cr === r && cc === c);
+          if (idx > 0) {
+            const [pr, pc] = cl.cells[idx - 1];
+            puzzle.activeR = pr;
+            puzzle.activeC = pc;
+            puzzle.entries[pr][pc] = "";
+            puzzle.notes[pr][pc] = "";
+            if (puzzle.status[pr][pc] !== "revealed") puzzle.status[pr][pc] = "";
+          }
+        }
+      }
+
+      persistState();
+      renderGrid();
+    }
+
+    function stepClue(delta) {
+      if (state.paused) return;
+      const puzzle = getActivePuzzle();
+      const all = getAllCluesOrdered(puzzle);
+      if (!all.length) return;
+      const cur = getActiveClue(puzzle);
+      let idx = all.findIndex((x) => cur && x.num === cur.num && x.dir === cur.dir);
+      idx = (idx + delta + all.length) % all.length;
+      jumpToClue(all[idx]);
+    }
+
+    function jumpToClue(cl) {
+      const puzzle = getActivePuzzle();
+      puzzle.activeDir = cl.dir;
+      // Jump to first empty cell in clue, or its first cell
+      const firstEmpty = cl.cells.find(([r, c]) => !puzzle.entries[r][c]);
+      const target = firstEmpty || cl.cells[0];
+      puzzle.activeR = target[0];
+      puzzle.activeC = target[1];
+      persistState();
+      renderGrid();
+    }
+
+    function checkCompletion(puzzle) {
+      let allFilled = true;
+      let allCorrect = true;
+      for (let r = 0; r < puzzle.size; r++) {
+        for (let c = 0; c < puzzle.size; c++) {
+          const sol = puzzle.solution[r][c];
+          if (sol === null) continue;
+          const ent = puzzle.entries[r][c];
+          if (!ent) {
+            allFilled = false;
+            allCorrect = false;
+          } else if (ent !== sol) {
+            allCorrect = false;
+          }
+        }
+      }
+
+      if (allFilled && allCorrect) {
+        puzzle.completed = true;
+        const k = modeKey();
+        if (!state.stats[k]) state.stats[k] = { solved: 0, bestTime: null };
+        state.stats[k].solved += 1;
+        let isNewBest = false;
+        if (state.stats[k].bestTime === null || puzzle.elapsed < state.stats[k].bestTime) {
+          state.stats[k].bestTime = puzzle.elapsed;
+          isNewBest = true;
+        }
+        persistState();
+        const t = I18N[state.lang];
+        el.victoryStats.innerHTML = t.victoryMsg(
+          t.diffNames[state.diff],
+          formatTime(puzzle.elapsed),
+          formatTime(state.stats[k].bestTime),
+          isNewBest
+        );
+        openModal("victoryModal");
+      } else if (allFilled && !allCorrect) {
+        showToast(I18N[state.lang].almostThere);
+      }
+    }
+
+    /* =========================================================================
+       11. ASSIST ACTIONS (CHECK / REVEAL / CLEAR)
+       ========================================================================= */
+    function openAssistMenu(type) {
+      if (state.paused) return;
+      const t = I18N[state.lang];
+      if ((type === "check" || type === "reveal") && isNoHintActive()) {
+        showToast(t.noHintBlocked);
+        return;
+      }
+
+      const actions = [];
+      if (type === "check") {
+        el.actionModalTitle.textContent = t.check;
+        actions.push(
+          { label: t.checkLetter, fn: () => runCheck("letter") },
+          { label: t.checkWord,   fn: () => runCheck("word") },
+          { label: t.checkPuzzle, fn: () => runCheck("puzzle") }
+        );
+      } else if (type === "reveal") {
+        el.actionModalTitle.textContent = t.reveal;
+        actions.push(
+          { label: t.revealLetter, fn: () => runReveal("letter") },
+          { label: t.revealWord,   fn: () => runReveal("word") }
+        );
+      } else if (type === "clear") {
+        el.actionModalTitle.textContent = t.clear;
+        actions.push(
+          { label: t.clearWord,   fn: () => runClear("word") },
+          { label: t.clearPuzzle, fn: () => runClear("puzzle") }
+        );
+      }
+
+      el.actionModalBody.innerHTML = "";
+      for (const a of actions) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "btn-secondary";
+        btn.textContent = a.label;
+        btn.addEventListener("click", () => {
+          closeModal("actionModal");
+          a.fn();
+        });
+        el.actionModalBody.appendChild(btn);
+      }
+      openModal("actionModal");
+    }
+
+    function runCheck(scope) {
+      const puzzle = getActivePuzzle();
+      const cells = getScopeCells(puzzle, scope);
+      let hadWrong = false;
+      for (const [r, c] of cells) {
+        const ent = puzzle.entries[r][c];
+        if (!ent) continue;
+        if (ent === puzzle.solution[r][c]) {
+          if (puzzle.status[r][c] !== "revealed") puzzle.status[r][c] = "correct";
+        } else {
+          puzzle.status[r][c] = "wrong";
+          hadWrong = true;
+        }
+      }
+      persistState();
+      renderGrid();
+      if (!hadWrong) showToast(I18N[state.lang].allCorrectSoFar);
+    }
+
+    function runReveal(scope) {
+      const puzzle = getActivePuzzle();
+      const cells = getScopeCells(puzzle, scope);
+      for (const [r, c] of cells) {
+        puzzle.entries[r][c] = puzzle.solution[r][c];
+        puzzle.notes[r][c] = "";
+        puzzle.status[r][c] = "revealed";
+      }
+      checkCompletion(puzzle);
+      persistState();
+      renderGrid();
+    }
+
+    function runClear(scope) {
+      const puzzle = getActivePuzzle();
+      const cells = getScopeCells(puzzle, scope);
+      for (const [r, c] of cells) {
+        puzzle.entries[r][c] = "";
+        puzzle.notes[r][c] = "";
+        puzzle.status[r][c] = "";
+      }
+      puzzle.completed = false;
+      persistState();
+      renderGrid();
+    }
+
+    function getScopeCells(puzzle, scope) {
+      if (scope === "letter") {
+        return puzzle.solution[puzzle.activeR][puzzle.activeC] !== null
+          ? [[puzzle.activeR, puzzle.activeC]]
+          : [];
+      }
+      if (scope === "word") {
+        const cl = getActiveClue(puzzle);
+        return cl ? cl.cells : [];
+      }
+      const all = [];
+      for (let r = 0; r < puzzle.size; r++) {
+        for (let c = 0; c < puzzle.size; c++) {
+          if (puzzle.solution[r][c] !== null) all.push([r, c]);
+        }
+      }
+      return all;
+    }
+
+    /* =========================================================================
+       12. MODALS (CLUES, DIFFICULTY, INFO/STATS)
+       ========================================================================= */
+    function openModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.add("visible");
+    }
+
+    function closeModal(id) {
+      const m = document.getElementById(id);
+      if (m) m.classList.remove("visible");
+    }
+
+    function closeAllModals() {
+      document.querySelectorAll(".modal-backdrop.visible").forEach((m) => m.classList.remove("visible"));
+    }
+
+    function renderCluesModal() {
+      const puzzle = getActivePuzzle();
+      const activeClue = getActiveClue(puzzle);
+      const t = I18N[state.lang];
+      el.tabAcross.classList.toggle("active", state.clueTab === "A");
+      el.tabDown.classList.toggle("active", state.clueTab === "D");
+
+      const list = state.clueTab === "A" ? puzzle.cluesAcross : puzzle.cluesDown;
+      el.clueList.innerHTML = "";
+      for (const cl of list) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        const isCur = activeClue && activeClue.num === cl.num && activeClue.dir === cl.dir;
+        const filled = isClueFilled(puzzle, cl);
+        btn.className = "clue-item" + (isCur ? " current" : "") + (filled ? " solved" : "");
+        btn.innerHTML = `
+          <span class="clue-item-num">${cl.num}.</span>
+          <span class="clue-item-text">${cl.clue}</span>
+          <span class="clue-item-len">${filled ? "✓ " : ""}(${cl.word.length} ${t.lettersUnit})</span>
+        `;
+        btn.addEventListener("click", () => {
+          closeModal("cluesModal");
+          jumpToClue(cl);
+        });
+        el.clueList.appendChild(btn);
+      }
+    }
+
+    function renderDiffModal() {
+      const t = I18N[state.lang];
+      el.diffOptionsList.innerHTML = "";
+      for (const key of ["easy", "medium", "hard", "expert"]) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "diff-option" + (state.diff === key ? " selected" : "");
+        const st = state.stats[modeKey(state.lang, key)];
+        const bestStr = st && st.bestTime != null ? `⏱ ${formatTime(st.bestTime)}` : "";
+        btn.innerHTML = `
+          <div>
+            <div class="diff-option-name">${t.diffNames[key]}</div>
+            <div class="diff-option-meta">${t.diffDescs[key]}</div>
+          </div>
+          <span style="font-size:12px;font-weight:700;color:var(--text-muted);">${bestStr}</span>
+        `;
+        btn.addEventListener("click", () => {
+          state.diff = key;
+          state.paused = false;
+          persistState();
+          applyTranslations();
+          renderGrid();
+          renderDiffModal();
+        });
+        el.diffOptionsList.appendChild(btn);
+      }
+      el.noHintCheckbox.checked = state.expertNoHint;
+    }
+
+    function renderInfoModal() {
+      const t = I18N[state.lang];
+      const curStats = state.stats[modeKey()] || { solved: 0, bestTime: null };
+      const totalSolved = Object.values(state.stats).reduce((sum, s) => sum + (s.solved || 0), 0);
+
+      el.statsGrid.innerHTML = `
+        <div class="stat-card">
+          <div class="stat-label">${t.statMode}</div>
+          <div class="stat-val">${t.diffNames[state.diff]} (${state.lang.toUpperCase()})</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">${t.statBest}</div>
+          <div class="stat-val">${curStats.bestTime != null ? formatTime(curStats.bestTime) : "—"}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">${t.statSolved}</div>
+          <div class="stat-val">${curStats.solved || 0}</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">${t.statTotal}</div>
+          <div class="stat-val">${totalSolved}</div>
+        </div>
+      `;
+
+      el.versionPill.textContent = `v${APP_VERSION}`;
+      el.versionFeaturesUl.innerHTML = "";
+      for (const feat of VERSION_FEATURES) {
+        const li = document.createElement("li");
+        li.textContent = feat;
+        el.versionFeaturesUl.appendChild(li);
+      }
+    }
+
+    function startNewPuzzle() {
+      const k = modeKey();
+      state.puzzles[k] = generatePuzzle(state.lang, state.diff);
+      state.paused = false;
+      state.pencilMode = false;
+      persistState();
+      applyTranslations();
+      renderGrid();
+      showToast(I18N[state.lang].newPuzzleToast);
+    }
+
+    /* =========================================================================
+       13. AUTOMATED GITHUB PAGES UPDATE CHECKER & SERVICE WORKER HOOK
+       ========================================================================= */
+    let swRegistration = null;
+    let detectedRemoteVersion = null;
+    let updateDismissedForVersion = null;
+
+    function compareVersions(a, b) {
+      const pa = String(a).split(".").map((n) => parseInt(n, 10) || 0);
+      const pb = String(b).split(".").map((n) => parseInt(n, 10) || 0);
+      const len = Math.max(pa.length, pb.length);
+      for (let i = 0; i < len; i++) {
+        const da = pa[i] || 0;
+        const db = pb[i] || 0;
+        if (da > db) return 1;
+        if (da < db) return -1;
+      }
+      return 0;
+    }
+
+    function parseRemoteVersionInfo(html) {
+      const verMatch = html.match(/const\s+APP_VERSION\s*=\s*["']([^"']+)["']/);
+      if (!verMatch) return null;
+      const version = verMatch[1].trim();
+      let features = [];
+      const featMatch = html.match(/const\s+VERSION_FEATURES\s*=\s*(\[[\s\S]*?\]);/);
+      if (featMatch) {
+        try {
+          features = JSON.parse(featMatch[1]);
+        } catch (_) {
+          // Fallback line-based string extraction
+          const items = featMatch[1].match(/"([^"]+)"|'([^']+)'/g);
+          if (items) features = items.map((s) => s.slice(1, -1));
+        }
+      }
+      return { version, features };
+    }
+
+    async function checkForAppUpdate(manual = false) {
+      const t = I18N[state.lang];
+      const isHttp = location.protocol === "https:" || location.protocol === "http:";
+      if (!isHttp || !navigator.onLine) {
+        if (manual) showToast(t.offlineSkip);
+        return;
+      }
+      if (manual) showToast(t.checkingUpdates);
+
+      try {
+        const res = await fetch(location.pathname + "?t=" + Date.now(), {
+          cache: "no-store",
+          headers: { "Cache-Control": "no-cache" }
+        });
+        if (!res.ok) return;
+        const html = await res.text();
+        const remote = parseRemoteVersionInfo(html);
+        if (!remote || !remote.version) return;
+
+        const isDiffOrNewer = remote.version !== APP_VERSION && compareVersions(remote.version, APP_VERSION) >= 0;
+        if (isDiffOrNewer) {
+          detectedRemoteVersion = remote.version;
+          // Trigger background Service Worker update if registered
+          if (swRegistration) {
+            try {
+              await swRegistration.update();
+              if (swRegistration.waiting) {
+                swRegistration.waiting.postMessage({ type: "SKIP_WAITING" });
+              }
+            } catch (_) {}
+          }
+
+          if (manual || updateDismissedForVersion !== remote.version) {
+            showUpdateBanner(remote.version, remote.features);
+          }
+        } else if (manual) {
+          showToast(t.upToDate);
+        }
+      } catch (_) {
+        if (manual) showToast(t.offlineSkip);
+      }
+    }
+
+    function showUpdateBanner(version, features) {
+      const t = I18N[state.lang];
+      el.updateBannerTitle.textContent = t.updateAvailable(version);
+      el.updateFeaturesList.innerHTML = "";
+      for (const f of (features || [])) {
+        const li = document.createElement("li");
+        li.textContent = f;
+        el.updateFeaturesList.appendChild(li);
+      }
+      el.updateBanner.classList.add("visible");
+    }
+
+    function initOptionalServiceWorker() {
+      if (!("serviceWorker" in navigator)) return;
+      if (location.protocol !== "https:" && location.hostname !== "localhost") return;
+      navigator.serviceWorker.getRegistration().then((reg) => {
+        if (reg) {
+          swRegistration = reg;
+        } else {
+          // Silently register ./sw.js only if the host provides it
+          fetch("./sw.js", { method: "HEAD", cache: "no-store" })
+            .then((r) => {
+              if (r.ok) return navigator.serviceWorker.register("./sw.js");
+            })
+            .then((r) => { if (r) swRegistration = r; })
+            .catch(() => {});
+        }
+      }).catch(() => {});
+    }
+
+    /* =========================================================================
+       14. TIMER LOOP
+       ========================================================================= */
+    setInterval(() => {
+      if (document.visibilityState !== "visible" || state.paused) return;
+      if (el.splashScreen.classList.contains("visible")) return;
+      const anyModalOpen = document.querySelector(".modal-backdrop.visible");
+      if (anyModalOpen) return;
+      const puzzle = getActivePuzzle();
+      if (puzzle.completed) return;
+      puzzle.elapsed += 1;
+      el.timerDisplay.textContent = formatTime(puzzle.elapsed);
+      if (puzzle.elapsed % 5 === 0) persistState();
+    }, 1000);
+
+    /* =========================================================================
+       15. EVENT LISTENERS
+       ========================================================================= */
+    el.grid.addEventListener("pointerdown", (e) => {
+      const cell = e.target.closest(".cell");
+      if (!cell || cell.classList.contains("block")) return;
+      e.preventDefault();
+      handleCellTap(Number(cell.dataset.r), Number(cell.dataset.c));
+    });
+
+    el.keyboard.addEventListener("pointerdown", (e) => {
+      const btn = e.target.closest(".kb-key");
+      if (!btn) return;
+      e.preventDefault();
+      btn.classList.add("pressed");
+      setTimeout(() => btn.classList.remove("pressed"), 90);
+      const k = btn.dataset.key;
+      if (k === "BACK") handleBackspace();
+      else handleLetterInput(k);
+    });
+
+    // Physical keyboard support (for desktop/iPad hardware keyboards)
+    window.addEventListener("keydown", (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape") {
+        if (el.splashScreen.classList.contains("visible")) {
+          closeSplashScreen();
+          return;
+        }
+        closeAllModals();
+        return;
+      }
+      if (el.splashScreen.classList.contains("visible") || document.querySelector(".modal-backdrop.visible") || state.paused) return;
+
+      if (e.key === "Backspace") {
+        e.preventDefault();
+        handleBackspace();
+      } else if (e.key === "Tab") {
+        e.preventDefault();
+        stepClue(e.shiftKey ? -1 : 1);
+      } else if (e.key === " ") {
+        e.preventDefault();
+        const p = getActivePuzzle();
+        handleCellTap(p.activeR, p.activeC);
+      } else if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+        e.preventDefault();
+        const p = getActivePuzzle();
+        const dr = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
+        const dc = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+        let nr = p.activeR + dr, nc = p.activeC + dc;
+        while (nr >= 0 && nr < p.size && nc >= 0 && nc < p.size && p.solution[nr][nc] === null) {
+          nr += dr;
+          nc += dc;
+        }
+        if (nr >= 0 && nr < p.size && nc >= 0 && nc < p.size && p.solution[nr][nc] !== null) {
+          p.activeR = nr;
+          p.activeC = nc;
+          renderGrid();
+        }
+      } else if (e.key.length === 1) {
+        const ch = normalizeChar(e.key, state.lang);
+        if (ch) {
+          e.preventDefault();
+          handleLetterInput(ch);
+        }
+      }
+    });
+
+    // Header & Toolbar controls
+    function switchLanguage(newLang) {
+      if (state.lang === newLang) return;
+      state.lang = newLang;
+      state.paused = false;
+      persistState();
+      applyTranslations();
+      renderKeyboard();
+      renderGrid();
+    }
+
+    el.langElBtn.addEventListener("click", () => switchLanguage("el"));
+    el.langEnBtn.addEventListener("click", () => switchLanguage("en"));
+    el.splashLangElBtn.addEventListener("click", () => switchLanguage("el"));
+    el.splashLangEnBtn.addEventListener("click", () => switchLanguage("en"));
+
+    el.splashStartBtn.addEventListener("click", () => {
+      state.hideSplash = el.splashSkipCheckbox.checked;
+      persistState();
+      closeSplashScreen();
+    });
+
+    el.splashSkipCheckbox.addEventListener("change", () => {
+      state.hideSplash = el.splashSkipCheckbox.checked;
+      persistState();
+    });
+
+    el.androidPromptBtn.addEventListener("click", async () => {
+      if (!deferredInstallPrompt) return;
+      try {
+        deferredInstallPrompt.prompt();
+        await deferredInstallPrompt.userChoice;
+      } catch (_) {}
+      deferredInstallPrompt = null;
+      renderSplashScreen();
+    });
+
+    el.openInstallGuideBtn.addEventListener("click", () => {
+      closeModal("infoModal");
+      openSplashScreen();
+    });
+
+    el.themeBtn.addEventListener("click", () => {
+      state.theme = state.theme === "dark" ? "light" : "dark";
+      persistState();
+      applyTheme();
+    });
+
+    el.diffPillBtn.addEventListener("click", () => {
+      renderDiffModal();
+      openModal("diffModal");
+    });
+
+    el.noHintCheckbox.addEventListener("change", () => {
+      state.expertNoHint = el.noHintCheckbox.checked;
+      persistState();
+      applyTranslations();
+    });
+
+    el.newPuzzleBtn.addEventListener("click", () => {
+      closeModal("diffModal");
+      startNewPuzzle();
+    });
+
+    el.victoryNewBtn.addEventListener("click", () => {
+      closeModal("victoryModal");
+      startNewPuzzle();
+    });
+
+    el.infoBtn.addEventListener("click", () => {
+      renderInfoModal();
+      openModal("infoModal");
+    });
+
+    el.manualUpdateCheckBtn.addEventListener("click", () => checkForAppUpdate(true));
+
+    el.pencilBtn.addEventListener("click", () => {
+      state.pencilMode = !state.pencilMode;
+      el.pencilBtn.classList.toggle("active", state.pencilMode);
+    });
+
+    el.checkBtn.addEventListener("click", () => openAssistMenu("check"));
+    el.revealBtn.addEventListener("click", () => openAssistMenu("reveal"));
+    el.clearBtn.addEventListener("click", () => openAssistMenu("clear"));
+
+    el.pauseBtn.addEventListener("click", () => {
+      state.paused = !state.paused;
+      renderGrid();
+    });
+
+    el.resumeBtn.addEventListener("click", () => {
+      state.paused = false;
+      renderGrid();
+    });
+
+    el.cluesBtn.addEventListener("click", () => {
+      state.clueTab = getActivePuzzle().activeDir;
+      renderCluesModal();
+      openModal("cluesModal");
+    });
+
+    el.activeClueWrap.addEventListener("click", () => {
+      state.clueTab = getActivePuzzle().activeDir;
+      renderCluesModal();
+      openModal("cluesModal");
+    });
+
+    el.prevClueBtn.addEventListener("click", () => stepClue(-1));
+    el.nextClueBtn.addEventListener("click", () => stepClue(1));
+
+    el.tabAcross.addEventListener("click", () => {
+      state.clueTab = "A";
+      renderCluesModal();
+    });
+
+    el.tabDown.addEventListener("click", () => {
+      state.clueTab = "D";
+      renderCluesModal();
+    });
+
+    // Update Banner buttons
+    el.updateReloadBtn.addEventListener("click", () => {
+      persistState();
+      if (swRegistration && swRegistration.waiting) {
+        swRegistration.waiting.postMessage({ type: "SKIP_WAITING" });
+      }
+      // Reload cleanly without wiping localStorage
+      location.reload();
+    });
+
+    el.updateLaterBtn.addEventListener("click", () => {
+      updateDismissedForVersion = detectedRemoteVersion;
+      el.updateBanner.classList.remove("visible");
+    });
+
+    // Modal close buttons & backdrop tap
+    document.querySelectorAll("[data-close]").forEach((btn) => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.close));
+    });
+    document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+      bd.addEventListener("click", (e) => {
+        if (e.target === bd) bd.classList.remove("visible");
+      });
+    });
+
+    // ResizeObserver for crisp portrait grid sizing
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(() => sizeGrid()).observe(el.stage);
+    } else {
+      window.addEventListener("resize", sizeGrid);
+    }
+
+    // Re-check for GitHub Pages updates whenever app returns to foreground
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        checkForAppUpdate(false);
+      } else {
+        persistState();
+      }
+    });
+
+    /* =========================================================================
+       16. BOOTSTRAP
+       ========================================================================= */
+    applyTheme();
+    applyTranslations();
+    renderKeyboard();
+    renderGrid();
+    if (!state.hideSplash && !isStandalonePWA()) {
+      openSplashScreen();
+    }
+    initOptionalServiceWorker();
+    setTimeout(() => checkForAppUpdate(false), 1200);
+  })();
+  </script>
+</body>
+</html>

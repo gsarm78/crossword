@@ -3,10 +3,11 @@
 ================================================================================
   ΣΤΑΥΡΟΛΕΞΟ / CROSSWORD — Bilingual Offline Crossword PWA
 ================================================================================
-  VERSION: 1.1.0
+  VERSION: 1.1.1
   FEATURES INCLUDED IN THIS VERSION:
     • Default Greek (ΕΛ) language with instant Bilingual Greek & English (EN) toggle
     • Launch Splash Screen with game logo & auto-detected iOS / Android PWA install guide
+    • Native 180×180 PNG apple-touch-icon.png for iOS & Android Home Screen icons
     • Automatic Greek accent & final-sigma normalization (Ά→Α, ς→Σ, etc.)
     • 4 difficulty levels: Easy (7×7), Medium (9×9), Hard (11×11), Expert (13×13)
     • Optional Expert No-Hint mode (disables Check & Reveal)
@@ -24,9 +25,9 @@
   caching when launched from the iOS Home Screen via GitHub Pages, optionally
   place a minimal `sw.js` alongside `index.html`:
 
-    const CACHE = 'crossword-v1';
+    const CACHE = 'crossword-v2';
     self.addEventListener('install', (e) => {
-      e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html'])));
+      e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './apple-touch-icon.png'])));
     });
     self.addEventListener('activate', (e) => {
       e.waitUntil(
@@ -66,17 +67,19 @@
   <meta name="theme-color" content="#1B3B6F" id="themeColorMeta">
   <meta name="description" content="Offline Bilingual Greek & English Crossword (Σταυρόλεξο) Game">
 
-  <!-- Inline SVG App Icon (Apple Touch Icon & Favicon) -->
+  <!-- App Icons: Inline SVG Favicon + Native 180x180 PNG for iOS Add to Home Screen -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23D6B877'/%3E%3Cstop offset='100%25' stop-color='%23B08D48'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='%23F6F2E9'/%3E%3Crect x='14' y='14' width='152' height='152' rx='26' fill='url(%23g)'/%3E%3Crect x='20' y='20' width='44' height='44' rx='10' fill='%23FFFDF9'/%3E%3Crect x='68' y='20' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='116' y='20' width='44' height='44' rx='10' fill='%231B3B6F'/%3E%3Crect x='20' y='68' width='44' height='44' rx='8' fill='%231B3B6F'/%3E%3Crect x='68' y='68' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='116' y='68' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='20' y='116' width='44' height='44' rx='10' fill='%231B3B6F'/%3E%3Crect x='68' y='116' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='116' y='116' width='44' height='44' rx='10' fill='%231B3B6F'/%3E%3Ctext x='26' y='32' font-family='-apple-system,sans-serif' font-size='10' font-weight='700' fill='%231B3B6F'%3E1%3C/text%3E%3Ctext x='74' y='80' font-family='-apple-system,sans-serif' font-size='10' font-weight='700' fill='%231B3B6F'%3E2%3C/text%3E%3Ctext x='42' y='52' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3E%CE%A9%3C/text%3E%3Ctext x='90' y='52' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3EA%3C/text%3E%3Ctext x='90' y='100' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3EW%3C/text%3E%3Ctext x='138' y='100' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3E%CE%A3%3C/text%3E%3Ctext x='90' y='148' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3EE%3C/text%3E%3C/svg%3E">
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23D6B877'/%3E%3Cstop offset='100%25' stop-color='%23B08D48'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' fill='%23F6F2E9'/%3E%3Crect x='14' y='14' width='152' height='152' rx='26' fill='url(%23g)'/%3E%3Crect x='20' y='20' width='44' height='44' rx='10' fill='%23FFFDF9'/%3E%3Crect x='68' y='20' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='116' y='20' width='44' height='44' rx='10' fill='%231B3B6F'/%3E%3Crect x='20' y='68' width='44' height='44' rx='8' fill='%231B3B6F'/%3E%3Crect x='68' y='68' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='116' y='68' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='20' y='116' width='44' height='44' rx='10' fill='%231B3B6F'/%3E%3Crect x='68' y='116' width='44' height='44' rx='8' fill='%23FFFDF9'/%3E%3Crect x='116' y='116' width='44' height='44' rx='10' fill='%231B3B6F'/%3E%3Ctext x='26' y='32' font-family='-apple-system,sans-serif' font-size='10' font-weight='700' fill='%231B3B6F'%3E1%3C/text%3E%3Ctext x='74' y='80' font-family='-apple-system,sans-serif' font-size='10' font-weight='700' fill='%231B3B6F'%3E2%3C/text%3E%3Ctext x='42' y='52' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3E%CE%A9%3C/text%3E%3Ctext x='90' y='52' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3EA%3C/text%3E%3Ctext x='90' y='100' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3EW%3C/text%3E%3Ctext x='138' y='100' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3E%CE%A3%3C/text%3E%3Ctext x='90' y='148' text-anchor='middle' font-family='-apple-system,sans-serif' font-size='27' font-weight='800' fill='%231B3B6F'%3EE%3C/text%3E%3C/svg%3E">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon.png">
 
   <!-- Inline Web App Manifest -->
-  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%CE%A3%CF%84%CE%B1%CF%85%CF%81%CF%8C%CE%BB%CE%B5%CE%BE%CE%BF%20%E2%80%A2%20Crossword%22%2C%22short_name%22%3A%22%CE%A3%CF%84%CE%B1%CF%85%CF%81%CF%8C%CE%BB%CE%B5%CE%BE%CE%BF%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%23F6F2E9%22%2C%22theme_color%22%3A%22%231B3B6F%22%7D">
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%CE%A3%CF%84%CE%B1%CF%85%CF%81%CF%8C%CE%BB%CE%B5%CE%BE%CE%BF%20%E2%80%A2%20Crossword%22%2C%22short_name%22%3A%22%CE%A3%CF%84%CE%B1%CF%85%CF%81%CF%8C%CE%BB%CE%B5%CE%BE%CE%BF%22%2C%22start_url%22%3A%22.%2F%22%2C%22display%22%3A%22standalone%22%2C%22orientation%22%3A%22portrait%22%2C%22background_color%22%3A%22%23F6F2E9%22%2C%22theme_color%22%3A%22%231B3B6F%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22apple-touch-icon.png%22%2C%22sizes%22%3A%22180x180%22%2C%22type%22%3A%22image%2Fpng%22%7D%5D%7D">
 
   <!-- Structured App Version & Feature List (Keep near top for easy updates & GitHub Pages checker) -->
   <script>
-    const APP_VERSION = "1.1.0";
+    const APP_VERSION = "1.1.1";
     const VERSION_FEATURES = [
+      "Native 180×180 PNG apple-touch-icon.png so iOS & Android Home Screen icons display reliably",
       "Greek (ΕΛ) default language with instant bilingual Greek & English (EN) toggle and automatic accent normalization",
       "Launch Splash Screen with app logo & auto-detected iOS / Android Home Screen installation instructions",
       "4 difficulty levels: Easy (7×7), Medium (9×9), Hard (11×11), and Expert (13×13) with optional No-Hint mode",

@@ -3,8 +3,10 @@
 ================================================================================
   ΣΤΑΥΡΟΛΕΞΟ / CROSSWORD — Bilingual Offline Crossword PWA
 ================================================================================
-  VERSION: 1.1.1
+  VERSION: 1.2.1
   FEATURES INCLUDED IN THIS VERSION:
+    • Extra top safe-area margin & solid iOS status bar (fixes top-edge blur on iPhone)
+    • Ergonomic large-print UI (larger fonts, 42px+ touch targets, high-contrast clue numbers & keyboard)
     • Default Greek (ΕΛ) language with instant Bilingual Greek & English (EN) toggle
     • Launch Splash Screen with game logo & auto-detected iOS / Android PWA install guide
     • Native 180×180 PNG apple-touch-icon.png for iOS & Android Home Screen icons
@@ -62,7 +64,7 @@
   <!-- iOS Home Screen & PWA Meta Tags -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="Σταυρόλεξο">
   <meta name="theme-color" content="#1B3B6F" id="themeColorMeta">
   <meta name="description" content="Offline Bilingual Greek & English Crossword (Σταυρόλεξο) Game">
@@ -77,8 +79,10 @@
 
   <!-- Structured App Version & Feature List (Keep near top for easy updates & GitHub Pages checker) -->
   <script>
-    const APP_VERSION = "1.1.1";
+    const APP_VERSION = "1.2.1";
     const VERSION_FEATURES = [
+      "Added extra top safe-area margin and solid iOS status bar styling to eliminate top-edge blur on iPhone",
+      "Ergonomic large-print UI: bigger fonts, 42px+ touch targets, bolder keyboard keys & higher-contrast grid numbers",
       "Native 180×180 PNG apple-touch-icon.png so iOS & Android Home Screen icons display reliably",
       "Greek (ΕΛ) default language with instant bilingual Greek & English (EN) toggle and automatic accent normalization",
       "Launch Splash Screen with app logo & auto-detected iOS / Android Home Screen installation instructions",
@@ -99,10 +103,10 @@
       --surface: #FFFFFF;
       --surface-2: #EDE7DA;
       --surface-elev: #FFFFFF;
-      --border: #D5CCB8;
+      --border: #C4B9A3;
       --border-strong: #1B3B6F;
-      --text: #16243E;
-      --text-muted: #5C6B84;
+      --text: #101D33;
+      --text-muted: #46556E;
       --accent: #1B3B6F;
       --accent-soft: #D9E6F7;
       --accent-active: #F4C95D;
@@ -134,10 +138,10 @@
       --surface: #162033;
       --surface-2: #1E2B44;
       --surface-elev: #1B273E;
-      --border: #2D3D5C;
+      --border: #3B4E73;
       --border-strong: #60A5FA;
-      --text: #F1F5F9;
-      --text-muted: #94A3B8;
+      --text: #F8FAFC;
+      --text-muted: #B0C0D6;
       --accent: #3B82F6;
       --accent-soft: #1E3A5F;
       --accent-active: #EAB308;
@@ -196,7 +200,7 @@
       margin: 0 auto;
       background: var(--bg);
       position: relative;
-      padding-top: env(safe-area-inset-top, 0px);
+      padding-top: calc(env(safe-area-inset-top, 0px) + 12px);
       padding-left: env(safe-area-inset-left, 0px);
       padding-right: env(safe-area-inset-right, 0px);
     }
@@ -209,37 +213,37 @@
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      padding: 6px 10px;
+      padding: 7px 10px;
       background: var(--surface);
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1.5px solid var(--border);
       flex-shrink: 0;
-      min-height: 48px;
+      min-height: 54px;
     }
 
     .brand {
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       min-width: 0;
     }
 
     .brand-logo {
-      width: 30px;
-      height: 30px;
+      width: 36px;
+      height: 36px;
       flex-shrink: 0;
-      border-radius: 7px;
+      border-radius: 8px;
       box-shadow: 0 1px 3px rgba(0,0,0,0.18);
     }
 
     .brand-text {
       display: flex;
       flex-direction: column;
-      line-height: 1.1;
+      line-height: 1.15;
       min-width: 0;
     }
 
     .brand-title {
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: -0.02em;
       white-space: nowrap;
@@ -251,10 +255,10 @@
       display: inline-flex;
       align-items: center;
       gap: 3px;
-      margin-top: 2px;
-      padding: 1px 6px;
-      font-size: 10px;
-      font-weight: 700;
+      margin-top: 3px;
+      padding: 3px 9px;
+      font-size: 12px;
+      font-weight: 800;
       color: var(--accent);
       background: var(--accent-soft);
       border: none;
@@ -276,32 +280,32 @@
 
     .timer-badge {
       font-variant-numeric: tabular-nums;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      padding: 4px 7px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      padding: 6px 8px;
       background: var(--surface-2);
-      border-radius: 8px;
-      min-width: 48px;
+      border-radius: 9px;
+      min-width: 54px;
       text-align: center;
     }
 
     .lang-toggle {
       display: inline-flex;
       background: var(--surface-2);
-      border-radius: 8px;
+      border-radius: 9px;
       padding: 2px;
-      border: 1px solid var(--border);
+      border: 1.5px solid var(--border);
     }
 
     .lang-btn {
       border: none;
       background: transparent;
       color: var(--text-muted);
-      font-size: 11px;
+      font-size: 13px;
       font-weight: 800;
-      padding: 4px 7px;
-      border-radius: 6px;
+      padding: 6px 9px;
+      border-radius: 7px;
       cursor: pointer;
       transition: background 0.15s, color 0.15s;
     }
@@ -312,16 +316,16 @@
     }
 
     .icon-btn {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 15px;
+      font-size: 18px;
       cursor: pointer;
       padding: 0;
       flex-shrink: 0;
@@ -406,10 +410,10 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 4px;
-      padding: 5px 8px;
+      gap: 5px;
+      padding: 6px 8px;
       background: var(--surface);
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1.5px solid var(--border);
       flex-shrink: 0;
     }
 
@@ -419,14 +423,14 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
-      height: 30px;
-      padding: 0 4px;
-      border-radius: 7px;
-      border: 1px solid var(--border);
+      height: 38px;
+      padding: 0 5px;
+      border-radius: 9px;
+      border: 1.5px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 12.5px;
+      font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
       overflow: hidden;
@@ -539,16 +543,18 @@
       position: absolute;
       top: 1px;
       left: 2px;
-      font-size: var(--num-size, 8px);
-      font-weight: 700;
+      font-size: var(--num-size, 10px);
+      font-weight: 800;
       line-height: 1;
-      color: var(--text-muted);
+      color: var(--text);
+      opacity: 0.78;
       pointer-events: none;
       z-index: 2;
     }
 
     .cell.active .cell-num {
       color: var(--accent-active-text);
+      opacity: 1;
     }
 
     .cell-letter {
@@ -637,22 +643,22 @@
     .clue-bar {
       display: flex;
       align-items: center;
-      gap: 6px;
-      padding: 6px 8px;
+      gap: 8px;
+      padding: 8px 10px;
       background: var(--clue-bar-bg);
       color: var(--clue-bar-text);
       flex-shrink: 0;
-      min-height: 48px;
+      min-height: 58px;
     }
 
     .clue-nav-btn {
-      width: 34px;
-      height: 34px;
-      border-radius: 8px;
+      width: 42px;
+      height: 42px;
+      border-radius: 10px;
       border: none;
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.2);
       color: #FFFFFF;
-      font-size: 16px;
+      font-size: 22px;
       font-weight: 800;
       cursor: pointer;
       flex-shrink: 0;
@@ -662,7 +668,7 @@
     }
 
     .clue-nav-btn:active {
-      background: rgba(255, 255, 255, 0.28);
+      background: rgba(255, 255, 255, 0.34);
     }
 
     .clue-text-wrap {
@@ -670,28 +676,28 @@
       min-width: 0;
       display: flex;
       align-items: center;
-      gap: 7px;
+      gap: 8px;
       cursor: pointer;
       padding: 2px 2px;
     }
 
     .clue-badge {
       background: var(--gold);
-      color: #16243E;
-      font-size: 10px;
+      color: #101D33;
+      font-size: 12px;
       font-weight: 900;
-      padding: 3px 6px;
-      border-radius: 6px;
+      padding: 4px 8px;
+      border-radius: 7px;
       flex-shrink: 0;
       letter-spacing: 0.02em;
     }
 
     .clue-text {
-      font-size: 13px;
-      font-weight: 600;
-      line-height: 1.25;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.3;
       display: -webkit-box;
-      -webkit-line-clamp: 2;
+      -webkit-line-clamp: 3;
       -webkit-box-orient: vertical;
       overflow: hidden;
     }
@@ -701,32 +707,32 @@
        ========================================================================= */
     .keyboard {
       background: var(--surface-2);
-      padding: 6px 5px calc(8px + env(safe-area-inset-bottom, 0px));
+      padding: 8px 6px calc(10px + env(safe-area-inset-bottom, 0px));
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
       flex-shrink: 0;
-      border-top: 1px solid var(--border);
+      border-top: 1.5px solid var(--border);
     }
 
     .kb-row {
       display: flex;
       justify-content: center;
-      gap: 4px;
+      gap: 5px;
       width: 100%;
     }
 
     .kb-key {
       flex: 1;
-      max-width: 44px;
-      height: 43px;
+      max-width: 48px;
+      height: 48px;
       border: none;
-      border-radius: 7px;
+      border-radius: 9px;
       background: var(--key-bg);
       color: var(--text);
-      font-size: 18px;
-      font-weight: 700;
-      box-shadow: 0 1px 0 var(--key-shadow);
+      font-size: 21px;
+      font-weight: 800;
+      box-shadow: 0 2px 0 var(--key-shadow);
       cursor: pointer;
       display: inline-flex;
       align-items: center;
@@ -741,10 +747,10 @@
     }
 
     .kb-key.kb-fn {
-      flex: 1.45;
-      max-width: 64px;
+      flex: 1.5;
+      max-width: 72px;
       background: var(--key-fn-bg);
-      font-size: 17px;
+      font-size: 20px;
     }
 
     /* =========================================================================
@@ -788,31 +794,31 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 13px 16px;
-      border-bottom: 1px solid var(--border);
+      padding: 15px 18px;
+      border-bottom: 1.5px solid var(--border);
       flex-shrink: 0;
     }
 
     .modal-title {
-      font-size: 16px;
+      font-size: 19px;
       font-weight: 800;
       margin: 0;
     }
 
     .modal-close {
-      width: 30px;
-      height: 30px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
       border: none;
       background: var(--surface-2);
       color: var(--text);
-      font-size: 16px;
-      font-weight: 700;
+      font-size: 19px;
+      font-weight: 800;
       cursor: pointer;
     }
 
     .modal-body {
-      padding: 14px 16px;
+      padding: 16px 18px;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       display: flex;
@@ -822,24 +828,24 @@
 
     .btn-primary {
       border: none;
-      border-radius: 10px;
-      padding: 11px 16px;
+      border-radius: 12px;
+      padding: 14px 18px;
       background: var(--accent);
       color: #FFFFFF;
-      font-size: 14px;
+      font-size: 16px;
       font-weight: 800;
       cursor: pointer;
       width: 100%;
     }
 
     .btn-secondary {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 16px;
       background: var(--surface-2);
       color: var(--text);
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 15px;
+      font-weight: 800;
       cursor: pointer;
       width: 100%;
     }
@@ -847,15 +853,15 @@
     .action-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 8px;
+      gap: 10px;
     }
 
     .diff-option {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 11px 13px;
-      border-radius: 11px;
+      padding: 14px 15px;
+      border-radius: 12px;
       border: 1.5px solid var(--border);
       background: var(--surface-2);
       color: var(--text);
@@ -871,48 +877,49 @@
 
     .diff-option-name {
       font-weight: 800;
-      font-size: 14px;
+      font-size: 16px;
     }
 
     .diff-option-meta {
-      font-size: 11.5px;
+      font-size: 13.5px;
       color: var(--text-muted);
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
     .switch-row {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 12px;
       background: var(--surface-2);
-      border: 1px solid var(--border);
-      font-size: 13px;
-      font-weight: 600;
+      border: 1.5px solid var(--border);
+      font-size: 14.5px;
+      font-weight: 700;
     }
 
     .switch-row input[type="checkbox"] {
-      width: 20px;
-      height: 20px;
+      width: 24px;
+      height: 24px;
       accent-color: var(--accent);
+      flex-shrink: 0;
     }
 
     /* Clues Sheet */
     .clue-tabs {
       display: flex;
-      gap: 6px;
+      gap: 8px;
     }
 
     .clue-tab {
       flex: 1;
-      padding: 8px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
+      padding: 11px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
       background: var(--surface-2);
       color: var(--text-muted);
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 800;
       cursor: pointer;
     }
@@ -926,17 +933,17 @@
     .clue-list {
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 8px;
     }
 
     .clue-item {
       display: flex;
       align-items: flex-start;
       gap: 10px;
-      padding: 9px 11px;
-      border-radius: 9px;
+      padding: 12px 14px;
+      border-radius: 11px;
       background: var(--surface-2);
-      border: 1px solid transparent;
+      border: 1.5px solid transparent;
       cursor: pointer;
       text-align: left;
       width: 100%;
@@ -954,8 +961,8 @@
 
     .clue-item-num {
       font-weight: 800;
-      font-size: 13px;
-      min-width: 24px;
+      font-size: 15px;
+      min-width: 28px;
       color: var(--accent);
     }
 
@@ -964,13 +971,13 @@
     }
 
     .clue-item-text {
-      font-size: 13px;
-      line-height: 1.3;
+      font-size: 15.5px;
+      line-height: 1.35;
       flex: 1;
     }
 
     .clue-item-len {
-      font-size: 11px;
+      font-size: 13px;
       color: var(--text-muted);
       font-weight: 700;
       flex-shrink: 0;
@@ -980,46 +987,47 @@
     .stats-grid {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
+      gap: 10px;
     }
 
     .stat-card {
-      padding: 10px 12px;
-      border-radius: 10px;
+      padding: 12px 14px;
+      border-radius: 11px;
       background: var(--surface-2);
-      border: 1px solid var(--border);
+      border: 1.5px solid var(--border);
     }
 
     .stat-label {
-      font-size: 11px;
+      font-size: 12.5px;
       color: var(--text-muted);
       font-weight: 700;
     }
 
     .stat-val {
-      font-size: 17px;
+      font-size: 19px;
       font-weight: 800;
-      margin-top: 2px;
+      margin-top: 3px;
     }
 
     .version-box {
-      padding: 12px;
-      border-radius: 10px;
+      padding: 14px;
+      border-radius: 12px;
       background: var(--surface-2);
-      border: 1px solid var(--border);
+      border: 1.5px solid var(--border);
     }
 
     .version-header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
+      font-size: 15px;
     }
 
     .version-pill {
-      font-size: 11px;
+      font-size: 12.5px;
       font-weight: 800;
-      padding: 2px 8px;
+      padding: 3px 10px;
       border-radius: 999px;
       background: var(--accent);
       color: #FFFFFF;
@@ -1027,33 +1035,33 @@
 
     .feature-ul {
       margin: 6px 0 0;
-      padding-left: 18px;
-      font-size: 12.5px;
-      line-height: 1.45;
+      padding-left: 20px;
+      font-size: 14px;
+      line-height: 1.5;
       color: var(--text-muted);
     }
 
     .feature-ul li {
-      margin-bottom: 4px;
+      margin-bottom: 5px;
     }
 
     /* Toast */
     .toast {
       position: fixed;
-      top: calc(58px + env(safe-area-inset-top, 0px));
+      top: calc(74px + env(safe-area-inset-top, 0px));
       left: 50%;
       transform: translateX(-50%) translateY(-10px);
       background: var(--text);
       color: var(--bg);
-      padding: 8px 14px;
+      padding: 10px 18px;
       border-radius: 999px;
-      font-size: 12.5px;
+      font-size: 14.5px;
       font-weight: 700;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.2s, transform 0.2s;
       z-index: 80;
-      max-width: 90%;
+      max-width: 92%;
       text-align: center;
       box-shadow: 0 4px 14px rgba(0,0,0,0.25);
     }
@@ -1089,7 +1097,7 @@
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
+      padding: calc(28px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px));
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
       opacity: 0;
@@ -1126,15 +1134,15 @@
 
     .splash-title {
       margin: 0;
-      font-size: 26px;
+      font-size: 28px;
       font-weight: 900;
       letter-spacing: -0.02em;
       line-height: 1.1;
     }
 
     .splash-sub {
-      margin: -8px 0 0;
-      font-size: 13px;
+      margin: -6px 0 0;
+      font-size: 14.5px;
       font-weight: 600;
       color: var(--text-muted);
     }
@@ -1144,7 +1152,7 @@
       background: var(--surface);
       border: 1.5px solid var(--border);
       border-radius: 14px;
-      padding: 14px 15px;
+      padding: 16px 17px;
       text-align: left;
       box-shadow: 0 4px 14px rgba(22, 36, 62, 0.08);
     }
@@ -1158,15 +1166,15 @@
     }
 
     .install-box-title {
-      font-size: 13.5px;
+      font-size: 15.5px;
       font-weight: 800;
       color: var(--text);
     }
 
     .os-badge {
-      font-size: 10.5px;
+      font-size: 12px;
       font-weight: 800;
-      padding: 3px 8px;
+      padding: 4px 10px;
       border-radius: 999px;
       background: var(--accent-soft);
       color: var(--accent);
@@ -1179,14 +1187,14 @@
 
     .install-steps {
       margin: 0;
-      padding-left: 18px;
-      font-size: 12.5px;
-      line-height: 1.5;
+      padding-left: 20px;
+      font-size: 14.5px;
+      line-height: 1.55;
       color: var(--text-muted);
     }
 
     .install-steps li {
-      margin-bottom: 6px;
+      margin-bottom: 8px;
     }
 
     .install-steps li:last-child {
@@ -1201,34 +1209,36 @@
       width: 100%;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      margin-top: 2px;
+      gap: 12px;
+      margin-top: 4px;
     }
 
     .splash-skip-label {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
-      font-size: 12.5px;
+      gap: 10px;
+      font-size: 14.5px;
+      font-weight: 600;
       color: var(--text-muted);
       cursor: pointer;
     }
 
     .splash-skip-label input {
-      width: 17px;
-      height: 17px;
+      width: 22px;
+      height: 22px;
       accent-color: var(--accent);
     }
 
-    @media (max-height: 690px) {
-      .kb-key { height: 37px; font-size: 16px; }
-      .topbar { min-height: 44px; padding: 4px 8px; }
-      .clue-bar { min-height: 42px; padding: 4px 8px; }
+    @media (max-height: 700px) {
+      .kb-key { height: 42px; font-size: 18.5px; }
+      .topbar { min-height: 48px; padding: 5px 8px; }
+      .clue-bar { min-height: 50px; padding: 6px 8px; }
+      .clue-text { font-size: 14.5px; }
       .toolbar { padding: 4px 6px; }
-      .tool-btn { height: 28px; font-size: 10.5px; }
-      .splash-logo { width: 86px; height: 86px; border-radius: 20px; }
-      .splash-title { font-size: 22px; }
+      .tool-btn { height: 34px; font-size: 11.5px; }
+      .splash-logo { width: 88px; height: 88px; border-radius: 20px; }
+      .splash-title { font-size: 24px; }
     }
   </style>
 </head>
@@ -3107,9 +3117,9 @@
       el.grid.style.width = `${gridPx}px`;
       el.grid.style.height = `${gridPx}px`;
 
-      const letterSize = Math.max(12, Math.floor(cellPx * 0.56));
-      const numSize = Math.max(7, Math.floor(cellPx * 0.24));
-      const noteSize = Math.max(7, Math.floor(cellPx * 0.25));
+      const letterSize = Math.max(15, Math.floor(cellPx * 0.62));
+      const numSize = Math.max(9, Math.floor(cellPx * 0.28));
+      const noteSize = Math.max(9, Math.floor(cellPx * 0.27));
       el.grid.style.setProperty("--letter-size", `${letterSize}px`);
       el.grid.style.setProperty("--num-size", `${numSize}px`);
       el.grid.style.setProperty("--note-size", `${noteSize}px`);
